@@ -1,4 +1,3 @@
-import { rtspHandler } from './rtsp.js'
 import http from 'node:http'
 import { createReadStream, readdirSync, statSync } from 'node:fs'
 import { extname, resolve, join } from 'node:path'
@@ -31,8 +30,7 @@ function assets() {
   map.set('/', map.get('/index.html'))
   return map
 }
-export function createServer(openCamera, inspect) {
-  const receive = rtspHandler(openCamera, inspect)
+export function createServer() {
   const files = assets()
   return http.createServer((req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -42,7 +40,6 @@ export function createServer(openCamera, inspect) {
       'Content-Security-Policy',
       "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     )
-    if (req.url === '/api/rtsp') return receive(req, res)
     if (!['GET', 'HEAD'].includes(req.method))
       return res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     const file = files.get(req.url.split('?')[0])

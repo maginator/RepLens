@@ -89,82 +89,91 @@ export function decode(url, cert) {
   return child
 }
 
-export function rtspHandler(open = decode, inspect = inspectCertificate) {
-  let active = 0
-  return async (req, res) => {
-    res.setHeader('Cache-Control', 'no-store')
-    const fail = (status) => {
-      if (!res.headersSent) res.writeHead(status)
-      res.end()
-    }
-    const host = req.headers.host
-    if (req.method !== 'POST') return fail(405)
-    if (
-      !['127.0.0.1', 'localhost'].some((h) => host === h + ':' + req.socket.localPort) ||
-      req.headers.origin !== 'http://' + host ||
-      req.headers['x-replens'] !== '1' ||
-      req.headers['content-type'] !== 'application/json'
-    )
-      return fail(403)
-    let url, input
+export const STREAM_TIMEOUTS = { first: 15000, between: 8000 }
+
+// Streams one camera as MJPEG into a hijacked Fastify reply. The status code stays open
+// (400/409/429/502/503/504/525) until the first byte is written.
+export async function streamCamera({
+  link,
+  trust = null,
+  open = decode,
+  inspect = inspectCertificate,
+  limiter,
+  reply,
+  resolve = lookup,
+  timeouts = STREAM_TIMEOUTS,
+}) {
+  const res = reply.raw
+  const headers = reply.getHeaders()
+  reply.hijack()
+  for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
+  res.setHeader('Cache-Control', 'no-store')
+  const fail = (status) => {
+    if (!res.headersSent) res.writeHead(status)
+    res.end()
+  }
+  let url
+  try {
+    url = await cameraUrl(link, resolve)
+  } catch {
+    return fail(400)
+  }
+  if (res.destroyed) return
+  if (limiter.active >= 2) return fail(429)
+  let cert
+  if (url.startsWith('rtsps:')) {
     try {
-      let body = ''
-      for await (const part of req) {
-        if (body.length + part.length > 4096) return fail(413)
-        body += part.toString()
-      }
-      input = JSON.parse(body)
-      url = await cameraUrl(input.url)
+      cert = await inspect(url, new URL(link).hostname)
     } catch {
-      return fail(400)
+      return fail(525)
     }
     if (res.destroyed) return
-    if (active >= 2) return fail(429)
-    let cert
-    if (url.startsWith('rtsps:')) {
-      try {
-        cert = await inspect(url, new URL(input.url).hostname)
-      } catch {
-        return fail(525)
-      }
-      if (res.destroyed) return
-      if (cert.fingerprint && cert.fingerprint !== input.fingerprint) {
-        res.setHeader('X-Certificate-SHA256', cert.fingerprint)
-        return fail(409)
-      }
-      if (active >= 2) return fail(429)
+    if (cert.fingerprint && cert.fingerprint !== trust?.fingerprint) {
+      res.setHeader('X-Certificate-SHA256', cert.fingerprint)
+      return fail(409)
     }
-    let child
-    try {
-      child = open(url, cert)
-    } catch {
-      return fail(503)
-    }
-    active++
-    const stop = () => {
-      if (child.exitCode === null && !child.killed) child.kill('SIGKILL')
-    }
-    let timeout
-    const reset = (ms) => {
-      clearTimeout(timeout)
-      timeout = setTimeout(() => {
-        stop()
-        fail(504)
-      }, ms)
-    }
-    reset(15000)
-    res.once('close', () => {
-      clearTimeout(timeout)
-      stop()
-    })
-    child.once('error', () => fail(503))
-    child.once('close', () => {
-      active--
-      clearTimeout(timeout)
-      if (!res.writableEnded && !res.destroyed) fail(502)
-    })
-    res.setHeader('Content-Type', 'application/octet-stream')
-    child.stdout.on('data', () => reset(8000))
-    child.stdout.pipe(res, { end: false })
+    if (limiter.active >= 2) return fail(429)
   }
+  let child
+  try {
+    child = open(url, cert)
+  } catch {
+    return fail(503)
+  }
+  limiter.active++
+  let released = false
+  const release = () => {
+    if (!released) {
+      released = true
+      limiter.active--
+    }
+  }
+  const stop = () => {
+    if (child.exitCode === null && !child.killed) child.kill('SIGKILL')
+  }
+  let timeout
+  const reset = (ms) => {
+    clearTimeout(timeout)
+    timeout = setTimeout(() => {
+      stop()
+      fail(504)
+    }, ms)
+  }
+  reset(timeouts.first)
+  res.once('close', () => {
+    clearTimeout(timeout)
+    stop()
+  })
+  child.once('error', () => fail(503))
+  child.once('close', () => {
+    release()
+    clearTimeout(timeout)
+    if (!res.writableEnded && !res.destroyed) fail(502)
+  })
+  res.setHeader('Content-Type', 'application/octet-stream')
+  // The single place that sees every chunk; a recorder attaches here later.
+  child.stdout.on('data', (chunk) => {
+    reset(timeouts.between)
+    res.write(chunk)
+  })
 }
