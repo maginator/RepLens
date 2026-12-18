@@ -90,23 +90,32 @@ export function resetPassword(db) {
   return code;
 }
 
+// Every attempt is counted the moment it starts, before any await, so parallel
+// requests cannot slip past the limit while scrypt runs. A successful attempt
+// releases its slot again; a failed one keeps it for the rest of the window.
 function createAttemptLimit(clock) {
-  const failures = new Map();
-  const recent = (ip, now) => (failures.get(ip) ?? []).filter((t) => t > now - ATTEMPT_WINDOW_MS);
+  const attempts = new Map();
+  const recent = (ip, now) => (attempts.get(ip) ?? []).filter((a) => a.at > now - ATTEMPT_WINDOW_MS);
   return {
-    blocked(ip) {
+    reserve(ip) {
       const now = clock();
-      const list = recent(ip, now);
-      if (list.length) failures.set(ip, list);
-      else failures.delete(ip);
-      return list.length >= MAX_ATTEMPTS;
-    },
-    fail(ip) {
-      const now = clock();
-      for (const [key] of failures) {
-        if (!recent(key, now).length) failures.delete(key);
+      for (const key of attempts.keys()) {
+        if (!recent(key, now).length) attempts.delete(key);
       }
-      failures.set(ip, [...recent(ip, now), now]);
+      const list = recent(ip, now);
+      if (list.length >= MAX_ATTEMPTS) {
+        attempts.set(ip, list);
+        return null;
+      }
+      const attempt = { at: now };
+      attempts.set(ip, [...list, attempt]);
+      return function release() {
+        const current = attempts.get(ip);
+        if (!current) return;
+        const rest = current.filter((a) => a !== attempt);
+        if (rest.length) attempts.set(ip, rest);
+        else attempts.delete(ip);
+      };
     },
   };
 }
@@ -169,10 +178,10 @@ export function createAuth({ db, config, clock = Date.now }) {
     request.session = session;
   }
 
-  function tooMany(request, reply) {
-    if (!attempts.blocked(request.ip)) return false;
-    reply.code(429).send({ error: 'too-many-attempts' });
-    return true;
+  function reserveAttempt(request, reply) {
+    const release = attempts.reserve(request.ip);
+    if (!release) reply.code(429).send({ error: 'too-many-attempts' });
+    return release;
   }
 
   async function authRoutes(app) {
@@ -184,12 +193,13 @@ export function createAuth({ db, config, clock = Date.now }) {
     app.post('/api/setup', async (request, reply) => {
       const { code, password } = request.body ?? {};
       if (hasAccount(db)) return reply.code(409).send({ error: 'already-set-up' });
-      if (tooMany(request, reply)) return reply;
+      const release = reserveAttempt(request, reply);
+      if (!release) return reply;
       const row = db.prepare('SELECT code_hash FROM setup_code WHERE id = 1').get();
       if (typeof code !== 'string' || !row || !sameHash(sha256(normalizeCode(code)), row.code_hash)) {
-        attempts.fail(request.ip);
         return reply.code(403).send({ error: 'invalid-code' });
       }
+      release();
       if (!isPassword(password)) return reply.code(400).send({ error: 'weak-password' });
       const hash = await hashPassword(password);
       const created = db.transaction(() => {
@@ -207,11 +217,12 @@ export function createAuth({ db, config, clock = Date.now }) {
       const { password } = request.body ?? {};
       const account = db.prepare('SELECT password_hash FROM account WHERE id = 1').get();
       if (!account) return reply.code(409).send({ error: 'setup-required' });
-      if (tooMany(request, reply)) return reply;
+      const release = reserveAttempt(request, reply);
+      if (!release) return reply;
       if (typeof password !== 'string' || !(await verifyPassword(password, account.password_hash))) {
-        attempts.fail(request.ip);
         return reply.code(401).send({ error: 'wrong-password' });
       }
+      release();
       startSession(request, reply);
       return { ok: true };
     });
@@ -225,12 +236,13 @@ export function createAuth({ db, config, clock = Date.now }) {
 
     app.post('/api/password', { preHandler: requireSession }, async (request, reply) => {
       const { current, next } = request.body ?? {};
-      if (tooMany(request, reply)) return reply;
+      const release = reserveAttempt(request, reply);
+      if (!release) return reply;
       const account = db.prepare('SELECT password_hash FROM account WHERE id = 1').get();
       if (typeof current !== 'string' || !account || !(await verifyPassword(current, account.password_hash))) {
-        attempts.fail(request.ip);
         return reply.code(403).send({ error: 'wrong-password' });
       }
+      release();
       if (!isPassword(next)) return reply.code(400).send({ error: 'weak-password' });
       const hash = await hashPassword(next);
       db.transaction(() => {

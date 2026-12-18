@@ -150,6 +150,67 @@ test('login rate limit', async (t) => {
   assert.ok(sessionCookie(ok));
 });
 
+function statusCounts(responses) {
+  const counts = {};
+  for (const res of responses) counts[res.statusCode] = (counts[res.statusCode] ?? 0) + 1;
+  return counts;
+}
+
+test('parallel wrong logins cannot pass the limit', async (t) => {
+  const env = await setup(t);
+  await setUp(env);
+  const responses = await Promise.all(
+    Array.from({ length: 20 }, () => post(env.app, '/api/login', { password: 'falsch-falsch' })),
+  );
+  assert.deepEqual(statusCounts(responses), { 401: 5, 429: 15 });
+  assert.equal((await post(env.app, '/api/login', { password: PASSWORD })).statusCode, 429);
+});
+
+test('parallel wrong setup codes cannot pass the limit', async (t) => {
+  const env = await setup(t);
+  const responses = await Promise.all(
+    Array.from({ length: 20 }, () => post(env.app, '/api/setup', { code: 'AAAA-BBBB', password: PASSWORD })),
+  );
+  assert.deepEqual(statusCounts(responses), { 403: 5, 429: 15 });
+  assert.equal((await post(env.app, '/api/setup', { code: env.code, password: PASSWORD })).statusCode, 429);
+});
+
+test('parallel wrong current passwords cannot pass the limit', async (t) => {
+  const env = await setup(t);
+  const cookie = await setUp(env);
+  const responses = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      post(env.app, '/api/password', { current: 'falsch-falsch', next: 'ganz-neues-passwort' }, cookie),
+    ),
+  );
+  assert.deepEqual(statusCounts(responses), { 403: 5, 429: 15 });
+});
+
+test('successful attempts do not count toward the limit', async (t) => {
+  const env = await setup(t);
+  await setUp(env);
+  for (let i = 0; i < 6; i++) {
+    assert.equal((await post(env.app, '/api/login', { password: PASSWORD })).statusCode, 200);
+  }
+});
+
+test('trusted proxy: client-chosen X-Forwarded-For does not escape the limit', async (t) => {
+  const env = await setup(t, { REPLENS_TRUST_PROXY: 'true' });
+  await setUp(env);
+  const login = (forwardedFor) =>
+    env.app.inject({
+      method: 'POST',
+      url: '/api/login',
+      headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': forwardedFor },
+      payload: JSON.stringify({ password: 'falsch-falsch' }),
+    });
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await login(`198.51.100.${i}, 10.0.0.1`)).statusCode, 401);
+  }
+  assert.equal((await login('198.51.100.99, 10.0.0.1')).statusCode, 429);
+  assert.equal((await login('198.51.100.1, 10.0.0.2')).statusCode, 401, 'another client behind the proxy has its own limit');
+});
+
 test('sessions expire after 30 days unless used', async (t) => {
   const env = await setup(t);
   const { app, clock } = env;

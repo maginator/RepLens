@@ -52,7 +52,10 @@ function originGuard(config) {
 }
 
 export async function buildApp({ config, db, vault, clock = Date.now, log = true, webRoot = 'dist/web', deps = {} }) {
-  const app = Fastify({ logger: log, trustProxy: config.trustProxy });
+  // REPLENS_TRUST_PROXY trusts exactly one hop, the reverse proxy in front of RepLens.
+  // request.ip is then the address that proxy appended, which a client cannot forge.
+  const trustProxy = config.trustProxy ? (_address, hop) => hop === 0 : false;
+  const app = Fastify({ logger: log, trustProxy });
 
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(SECURITY_HEADERS);
