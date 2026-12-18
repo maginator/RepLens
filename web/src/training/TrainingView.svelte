@@ -802,6 +802,7 @@
   }
 
   let frameRequest = 0;
+  let destroyed = false; // set when the view unmounts; a late wake lock is released then
   function loop() {
     const t = now();
     if (flow.lastEnd && !view.restHidden) {
@@ -824,7 +825,7 @@
         navigator.wakeLock
           ?.request('screen')
           .then((lock) => {
-            if (flow.mode === 'run') source.wake = lock;
+            if (flow.mode === 'run' && !destroyed) source.wake = lock;
             else lock.release();
           })
           .catch(() => {});
@@ -873,7 +874,11 @@
   });
 
   onDestroy(() => {
+    destroyed = true;
     cancelAnimationFrame(frameRequest);
+    // Leaving the screen mid-set (Einstellungen, Abmelden) records the set like „Kamera aus“.
+    if (flow.mode === 'run') finish();
+    flow.mode = 'off';
     source.token++;
     source.receiver?.abort();
     source.stream?.getTracks?.().forEach((tr) => tr.stop());

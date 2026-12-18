@@ -66,6 +66,28 @@ test('a scripted webcam set counts repetitions', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a running set is recorded when the training screen is left', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page);
+  await page.locator('#exercise').selectOption('curl');
+  await page.getByRole('button', { name: 'Webcam' }).click();
+  await expect(page.locator('#status')).toHaveText('Vorschau');
+  await expect(page.locator('#setCount')).toHaveText('0');
+
+  await page.locator('#start').click();
+  await expect(page.locator('#status')).toHaveText('Satz läuft', { timeout: 8000 });
+  await expect.poll(async () => Number(await page.locator('#total').textContent()), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await expect(page.locator('#exercise')).toBeVisible();
+
+  await expect(page.locator('#setCount')).toHaveText('1');
+  await expect(page.locator('#reviewOpen')).toBeEnabled();
+  await expect(page.locator('#reviewQuick')).toBeVisible();
+});
+
 test('focus mode and escape', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Webcam' }).click();
