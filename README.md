@@ -8,7 +8,7 @@ RepLens zählt Wiederholungen und Haltezeiten aus dem Kamerabild und überträgt
 2. `docker compose up -d` ausführen.
 3. Die Adresse `http://<server>:4318` öffnen.
 
-Die Daten liegen im Volume `replens-data` (`/data` im Container): Datenbank, Schlüssel für gespeicherte Zugänge und gegebenenfalls Zertifikate. Das Image gibt es für `linux/amd64` und `linux/arm64`. Wer es selbst bauen will, führt `docker compose build` im Repository aus.
+Die Daten liegen im Volume `replens-data` (`/data` im Container, der Name ist in der Compose-Datei fest eingetragen): Datenbank, Schlüssel für gespeicherte Zugänge und gegebenenfalls Zertifikate. Das Image gibt es für `linux/amd64` und `linux/arm64`. Wer es selbst bauen will, führt `docker compose build` im Repository aus.
 
 Die Webcam gibt der Browser nur über HTTPS (oder auf `localhost`) frei. Für den Dauerbetrieb brauchst du also eine der Varianten unter „HTTPS“.
 
@@ -20,7 +20,7 @@ Beim ersten Start schreibt RepLens genau einmal einen Einrichtungscode ins Log:
 docker compose logs replens | grep Einrichtungscode
 ```
 
-Die Adresse im Browser öffnen, den Code und ein Passwort mit mindestens 10 Zeichen eingeben. Damit kann eine frisch gestartete Instanz nicht von Fremden in Besitz genommen werden. Wer den Code nicht aus dem Log lesen möchte, setzt ihn selbst mit `REPLENS_SETUP_CODE`.
+Die Adresse im Browser öffnen, den Code und ein Passwort mit mindestens 10 Zeichen eingeben. Damit kann eine frisch gestartete Instanz nicht von Fremden in Besitz genommen werden. Wer den Code nicht aus dem Log lesen möchte, setzt ihn selbst mit `REPLENS_SETUP_CODE`: ein eigener Code mit mindestens 8 Zeichen. Kürzere Codes lehnt RepLens beim Start ab.
 
 Fünf fehlgeschlagene Anmeldungen pro Minute und IP-Adresse sind erlaubt, danach wartet der Server. Die Sitzung gilt 30 Tage und verlängert sich bei Nutzung.
 
@@ -37,6 +37,8 @@ Der Befehl entfernt das Passwort, beendet alle Sitzungen und gibt einen neuen Ei
 ### Hinter einem Reverse Proxy (Normalfall)
 
 RepLens spricht dann reines HTTP, der Proxy übernimmt das Zertifikat. Setze `REPLENS_TRUST_PROXY=true`, damit RepLens `X-Forwarded-Proto` und `X-Forwarded-For` auswertet. Das Cookie bekommt dann die Option `Secure`, und die Grenze für Anmeldeversuche gilt je Client-Adresse statt je Proxy.
+
+RepLens wertet diese Header nur aus, wenn die Verbindung von einer Loopback-Adresse oder aus einem privaten Netz kommt (10/8, 172.16/12, 192.168/16, `fc00::/7`, `fe80::/10`), also etwa vom Proxy im Docker-Netz. Der Port von RepLens sollte trotzdem nur für den Proxy erreichbar sein: Entferne in der `docker-compose.yml` den Abschnitt `ports:` oder binde ihn nur lokal (`"127.0.0.1:4318:4318"`), und lege den Proxy ins selbe Docker-Netz. Sonst erreicht ein Client im LAN RepLens am Proxy vorbei und kann `X-Forwarded-For` selbst setzen.
 
 Caddy (`Caddyfile`):
 
@@ -55,10 +57,18 @@ Hinweise:
 
 - `REPLENS_TRUST_PROXY=true` vertraut genau einem Proxy. Liegen zwei Proxys hintereinander, sieht der Anmeldeschutz die Adresse des inneren Proxys. Dann teilen sich alle Clients eine Grenze.
 - RepLens prüft bei jedem Schreibzugriff, ob der `Origin` des Browsers zur Adresse passt. Ohne `REPLENS_PUBLIC_URL` nimmt es dafür den `Host`-Header der Anfrage. Setze `REPLENS_PUBLIC_URL`, sobald RepLens über das eigene LAN hinaus erreichbar ist. Ohne `REPLENS_TRUST_PROXY` lehnt RepLens Anfragen hinter einem Proxy mit 403 ab und nennt die Variable einmalig im Log.
+- Mit `REPLENS_PUBLIC_URL` funktionieren Anmeldung und alle Schreibzugriffe nur noch über genau diese Adresse, nicht mehr über die IP-Adresse im LAN.
 
 ### Selbst signiertes Zertifikat
 
 `REPLENS_TLS=self-signed` erzeugt beim ersten Start ein Zertifikat in `/data/tls/` und spricht selbst HTTPS. `REPLENS_TLS_HOSTS` nimmt die Namen und Adressen auf, unter denen du RepLens aufrufst (zum Beispiel `replens.lan,192.168.1.20`, ohne Angabe nur `localhost`). Der Browser warnt einmal, weil er das Zertifikat nicht kennt. Nach der Bestätigung gibt er die Webcam frei.
+
+Das Zertifikat gilt 825 Tage. RepLens verwendet ein vorhandenes Zertifikat weiter, auch wenn sich `REPLENS_TLS_HOSTS` ändert. Für ein neues Zertifikat (neue Namen oder abgelaufen) den Ordner `/data/tls` löschen und den Container neu starten:
+
+```
+docker compose exec replens rm -rf /data/tls
+docker compose restart replens
+```
 
 ### Eigenes Zertifikat
 
@@ -75,19 +85,30 @@ Hinweise:
 | `REPLENS_TLS_HOSTS` | leer | Kommagetrennte Namen und IP-Adressen für das selbst signierte Zertifikat. |
 | `REPLENS_TLS_CERT` | – | Pfad zum Zertifikat bei `REPLENS_TLS=file`. |
 | `REPLENS_TLS_KEY` | – | Pfad zum Schlüssel bei `REPLENS_TLS=file`. |
-| `REPLENS_TRUST_PROXY` | `false` | `true` vertraut genau einem Reverse Proxy (`X-Forwarded-Proto`, `X-Forwarded-For`). |
-| `REPLENS_PUBLIC_URL` | – | Öffentliche Adresse, etwa `https://replens.example.org`. Bestimmt den erwarteten `Origin` und das Cookie-Attribut `Secure`. |
-| `REPLENS_SETUP_CODE` | zufällig, im Log | Eigener Einrichtungscode für die erste Einrichtung. |
+| `REPLENS_TRUST_PROXY` | `false` | `true` vertraut genau einem Reverse Proxy (`X-Forwarded-Proto`, `X-Forwarded-For`), wenn er aus Loopback oder einem privaten Netz verbindet. |
+| `REPLENS_PUBLIC_URL` | – | Öffentliche Adresse, etwa `https://replens.example.org`. Bestimmt den erwarteten `Origin` und das Cookie-Attribut `Secure`. Anmelden geht dann nur über diese Adresse. |
+| `REPLENS_SETUP_CODE` | zufällig, im Log | Eigener Einrichtungscode für die erste Einrichtung, mindestens 8 Zeichen. |
 | `REPLENS_SECRET_KEY` | Datei im Volume | Schlüssel (32 Byte, Base64) für gespeicherte Zugänge. Ohne Angabe legt RepLens `/data/secret.key` an. |
 | `REPLENS_OPENGYM_ALLOW_HTTP` | `false` | `true` erlaubt openGym über `http://` im Heimnetz (siehe unten). |
-| `TZ` | – | Zeitzone, zum Beispiel `Europe/Berlin`. Bestimmt das Datum für „heutiges Training“. |
+| `NODE_EXTRA_CA_CERTS` | – | Pfad zu einer CA-Datei (PEM) im Container, wenn openGym ein Zertifikat einer eigenen CA nutzt (siehe unten). |
+| `TZ` | – | Zeitzone des Servers, zum Beispiel `Europe/Berlin`. Das Datum eines Trainings richtet sich nach der Zeitzone des Browsers. `TZ` gilt nur, wenn der Browser keine oder eine unbekannte Zeitzone schickt. |
 
 ## Backup
 
-Sichere das Volume `replens-data`, zum Beispiel:
+Das Volume heißt `replens-data`. Halte RepLens für die Sicherung an, damit die Datenbank in einem festen Zustand ist:
 
 ```
+docker compose stop
 docker run --rm -v replens-data:/data -v "$PWD":/backup debian:trixie-slim tar czf /backup/replens-data.tar.gz -C /data .
+docker compose start
+```
+
+Wiederherstellen ersetzt den Inhalt des Volumes durch die Sicherung:
+
+```
+docker compose stop
+docker run --rm -v replens-data:/data -v "$PWD":/backup debian:trixie-slim sh -c 'find /data -mindepth 1 -delete && tar xzf /backup/replens-data.tar.gz -C /data && chown -R 1000:1000 /data'
+docker compose start
 ```
 
 Im Volume liegen die Datenbank und der Schlüssel, der openGym-Token und Kamera-Links verschlüsselt. Wer das Volume sichert, sichert damit Datenbank und Schlüssel gemeinsam: Wer die Sicherung lesen kann, kann auch die gespeicherten Zugänge entschlüsseln. Bewahre die Sicherung entsprechend geschützt auf. Wer das möchte, setzt `REPLENS_SECRET_KEY` und verwahrt den Schlüssel getrennt vom Volume.
@@ -113,6 +134,24 @@ Kameras legst du unter Einstellungen an. RepLens speichert den Link verschlüsse
 
 Standardmäßig ist nur `https://` erlaubt, `http://` nur für `localhost`, `127.0.0.1` und `[::1]`.
 
+Erreicht RepLens openGym nicht, antwortet es mit 502 und schreibt den Grund als Code ins Log (etwa `ECONNREFUSED`, `ENOTFOUND` oder `UNABLE_TO_VERIFY_LEAF_SIGNATURE`), ohne Adresse und Token:
+
+```
+docker compose logs replens | grep openGym
+```
+
+### openGym mit einem Zertifikat einer eigenen CA
+
+Nutzt openGym ein Zertifikat einer eigenen (privaten) CA, kennt Node.js diese CA nicht, und die Verbindung scheitert. Lege die CA als PEM-Datei neben die `docker-compose.yml`, binde sie ein und nenne sie in `NODE_EXTRA_CA_CERTS`:
+
+```
+    volumes:
+      - replens-data:/data
+      - ./ca.pem:/certs/ca.pem:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /certs/ca.pem
+```
+
 ### openGym im Heimnetz über HTTP
 
 Mit `REPLENS_OPENGYM_ALLOW_HTTP=true` ist `http://` zusätzlich für Ziele im Heimnetz erlaubt: IPv4-Adressen in 10/8, 172.16/12 und 192.168/16 sowie Hostnamen ohne Punkt, etwa Docker-Dienstnamen wie `opengym`. RepLens löst den Namen vor der Anfrage auf und lehnt öffentliche Adressen ab. Ein Rest bleibt: Die Anfrage löst den Namen selbst noch einmal auf, ein Angreifer, der den DNS-Eintrag zwischen Prüfung und Anfrage ändert (DNS-Rebinding), könnte das Ziel austauschen. Das setzt voraus, dass er deinen DNS-Server kontrolliert. Der Token geht bei HTTP zudem unverschlüsselt durchs Netz. Schalte die Option nur in einem Netz ein, dem du traust.
@@ -128,10 +167,30 @@ Mit `REPLENS_OPENGYM_ALLOW_HTTP=true` ist `http://` zusätzlich für Ziele im He
 
 Voraussetzungen sind Node.js 24 oder neuer und für IP-Kameras FFmpeg mit TLS im Suchpfad.
 
-- `npm install`, `npm run build` und `npm start` starten RepLens auf `http://localhost:4318` mit den Daten in `./data`.
+- `npm install`, `npm run build` und `npm start` starten RepLens auf `http://localhost:4318` mit den Daten in `./data`. `npm start` lauscht dabei auf allen Adressen (`0.0.0.0`), RepLens ist also auch aus dem LAN erreichbar. Nur lokal geht es mit `REPLENS_HOST=127.0.0.1 npm start`.
 - Der Starter `Start.command` (macOS, zsh) macht das in einem Schritt: Er installiert bei Bedarf, baut die Oberfläche, lauscht nur auf `127.0.0.1` und öffnet den Browser.
 
 Auch lokal gilt die Anmeldung mit dem Einrichtungscode aus dem Terminal.
+
+## Umstieg von der lokalen Version
+
+Die frühere lokale Version speicherte Zuordnungen und persönliche Profile im Browser. RepLens übernimmt sie beim ersten Anmelden auf den Server, aber nur aus dem Browser unter derselben Adresse (`http://127.0.0.1:4318`). Unter der Adresse des Containers sieht der Browser diese Daten nicht.
+
+So bleiben sie erhalten:
+
+1. Die neue Version einmal lokal mit `Start.command` starten. Sie läuft auf `http://127.0.0.1:4318`.
+2. Mit dem Einrichtungscode aus dem Terminal einrichten oder anmelden. RepLens übernimmt die Einstellungen aus dem Browser nach `./data`.
+3. RepLens lokal beenden und `./data` samt `secret.key` ins Volume kopieren. Die Dateien müssen dem Benutzer mit UID 1000 gehören:
+
+   ```
+   docker compose create
+   docker run --rm -v replens-data:/data -v "$PWD/data":/src:ro debian:trixie-slim sh -c 'cp -a /src/. /data/ && chown -R 1000:1000 /data'
+   docker compose start
+   ```
+
+   `docker compose create` legt das Volume an, ohne RepLens zu starten. Das Passwort und alles, was du lokal eingerichtet hast, kommen mit.
+
+Wer das nicht möchte, ordnet die Übungen im Container neu zu. In beiden Fällen dieselbe openGym-Adresse wie bisher eintragen: Die Zuordnungen hängen an dieser Adresse.
 
 ## Entwicklung
 
@@ -141,7 +200,7 @@ Auch lokal gilt die Anmeldung mit dem Einrichtungscode aus dem Terminal.
 - `npm run build` schreibt die Produktionsoberfläche nach `dist/web`.
 - Verzeichnisse: `server/` (Fastify, SQLite, Kamera und openGym), `shared/` (Logik für Server und Browser), `web/` (Svelte-Oberfläche), `e2e/` (Browser-Tests).
 
-Veröffentlicht wird über den Workflow `.github/workflows/image.yml`: Ein Tag `v*` führt die Tests aus und baut das Image für `linux/amd64` und `linux/arm64` nach `ghcr.io/maginator/replens`.
+Veröffentlicht wird über den Workflow `.github/workflows/image.yml`: Ein Tag `v*` führt die Tests aus und baut das Image für `linux/amd64` und `linux/arm64` nach `ghcr.io/maginator/replens`. `latest` bekommt nur ein Tag ohne Zusatz wie `-rc.1`. Ein manueller Lauf veröffentlicht nur ein Image mit dem Commit als Tag (`sha-…`). Nach der ersten Veröffentlichung muss das Paket auf GitHub unter Packages → Package settings auf „Public“ gestellt werden, sonst kann `docker compose pull` es ohne Anmeldung nicht laden.
 
 ## Lizenz
 

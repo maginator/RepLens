@@ -5,6 +5,9 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -38,9 +41,13 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/maginator/replens
+          # latest only for a release tag v* without a pre-release suffix such as -rc.1.
+          # A manual run publishes only sha-<commit>.
+          flavor: latest=false
           tags: |
             type=semver,pattern={{version}}
-            type=raw,value=latest
+            type=sha,enable=${{ github.event_name == 'workflow_dispatch' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
       - uses: docker/build-push-action@v6
         with:
           context: .

@@ -2,6 +2,8 @@ services:
   replens:
     image: ghcr.io/maginator/replens:latest
     build: .
+    # Hinter einem Reverse Proxy: "ports" entfernen oder nur lokal binden ("127.0.0.1:4318:4318")
+    # und den Proxy ins selbe Docker-Netz legen. Sonst erreichen Clients RepLens am Proxy vorbei.
     ports:
       - "4318:4318"
     volumes:
@@ -15,11 +17,12 @@ services:
       # REPLENS_TLS_HOSTS: replens.lan,192.168.1.20  # Namen und Adressen im selbst signierten Zertifikat
       # REPLENS_TLS_CERT: /data/tls/cert.pem  # Zertifikat bei REPLENS_TLS=file
       # REPLENS_TLS_KEY: /data/tls/key.pem    # Schlüssel bei REPLENS_TLS=file
-      # REPLENS_TRUST_PROXY: "true"        # Hinter genau einem Reverse Proxy: X-Forwarded-* auswerten
+      # REPLENS_TRUST_PROXY: "true"        # Hinter genau einem Reverse Proxy im selben Docker-Netz: X-Forwarded-* auswerten
       # REPLENS_PUBLIC_URL: https://replens.example.org  # Öffentliche Adresse, wenn RepLens über das LAN hinaus erreichbar ist
-      # REPLENS_SETUP_CODE: ändere-mich    # Eigener Einrichtungscode statt eines zufälligen
+      # REPLENS_SETUP_CODE: ""             # Eigener Einrichtungscode statt eines zufälligen: eigener Code, mindestens 8 Zeichen
       # REPLENS_SECRET_KEY: ""             # Schlüssel für gespeicherte Zugänge (Base64, 32 Byte) statt der Datei im Volume
       # REPLENS_OPENGYM_ALLOW_HTTP: "true" # openGym im Heimnetz ohne HTTPS erlauben
 
 volumes:
   replens-data:
+    name: replens-data
