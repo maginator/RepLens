@@ -10,9 +10,9 @@ Element mit `id` werden Text, `value`, Sichtbarkeit und `disabled` verglichen.
 ## Aufruf
 
 ```sh
-git worktree add /private/tmp/claude-501/s/739218142903/scratchpad/replens-ref a50b5ed
-node e2e/compare/compare.mjs /private/tmp/claude-501/s/739218142903/scratchpad/replens-ref
-git worktree remove /private/tmp/claude-501/s/739218142903/scratchpad/replens-ref
+git worktree add ../replens-ref a50b5ed
+node e2e/compare/compare.mjs ../replens-ref
+git worktree remove ../replens-ref
 ```
 
 ## Durchlauf

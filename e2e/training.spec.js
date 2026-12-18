@@ -109,7 +109,7 @@ test('focus mode and escape', async ({ page }) => {
 test('a stored ip camera is picked in the dialog and keeps its format', async ({ page }) => {
   test.setTimeout(60_000);
   await signIn(page);
-  const created = await call(page, 'POST', '/api/cameras', { name: 'Rack', link: 'rtsp://192.168.1.10:554/stream' });
+  const created = await call(page, 'POST', '/api/cameras', { name: 'Rack', link: 'rtsp://10.255.255.254:554/stream' });
   expect(created.status).toBe(201);
   const { id } = created.body;
 
