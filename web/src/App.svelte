@@ -1,9 +1,11 @@
 <script>
+  import { untrack } from 'svelte';
+  import DraftBar from './training/DraftBar.svelte';
+  import { Training, readDestination } from './lib/training.svelte.js';
   import { session, refreshSession } from './lib/session.svelte.js';
   import { route, navigate } from './lib/router.svelte.js';
   import { api } from './lib/api.js';
   import { installServerPreferences } from './lib/preference-store.js';
-  import { uuid } from './lib/uuid.js';
   import InsecureBanner from './components/InsecureBanner.svelte';
   import Setup from './screens/Setup.svelte';
   import Login from './screens/Login.svelte';
@@ -11,12 +13,17 @@
   import TrainingView from './training/TrainingView.svelte';
   import ReviewDialog from './training/ReviewDialog.svelte';
 
-  // Recorded sets stay here, so they survive the training screen while a sign-in is renewed.
-  const sets = $state([]);
-  // The training for openGym: its ID stays the same in this tab until „Neues Training“.
-  const workout = $state({ id: 'replens-' + uuid(), sent: false });
+  let workout = $state(new Training(null));
   let reviewOpen = $state(false);
-  let training = $state(); // the mounted TrainingView
+  let training = $state();
+  let loggingOut = $state(false);
+  let logoutError = $state('');
+
+  $effect(() => {
+    if (!session.authenticated || workout.sent || !workout.sets.length) return;
+    const snapshot = workout.snapshot();
+    untrack(() => { void workout.save(snapshot); });
+  });
 
   // When the session ends on the training screen, the screen stays and the login opens as a
   // dialog above it. kept: the training screen was shown with a valid session.
@@ -35,7 +42,9 @@
     }
     if (preferences !== 'idle') return;
     preferences = 'loading';
-    installServerPreferences().finally(() => {
+    Promise.all([installServerPreferences(),readDestination().catch(()=>null)]).then(([,target])=>{
+      if(!workout.sets.length) workout.destination = target;
+    }).finally(() => {
       if (session.authenticated) preferences = 'ready';
     });
   });
@@ -63,14 +72,25 @@
   });
 
   async function logout() {
-    kept = false;
+    if (loggingOut) return;
+    loggingOut = true;
+    logoutError = '';
     try {
+      training?.endRunning();
+      if (!(await workout.save())) {
+        logoutError = 'Abmeldung angehalten. Dein Entwurf konnte nicht gespeichert werden.';
+        return;
+      }
       await api('POST', '/api/logout');
+      kept = false;
+      session.authenticated = false;
+      workout = new Training(null);
+      navigate('training');
     } catch {
-      // the session is gone either way
+      logoutError = 'Abmeldung nicht bestätigt. Prüfe die Verbindung und versuche es erneut.';
+    } finally {
+      loggingOut = false;
     }
-    await refreshSession();
-    navigate('training');
   }
 </script>
 
@@ -87,7 +107,7 @@
       <nav>
         <a href="#/">Training</a>{@render nav?.()}
         <a href="#/einstellungen">Einstellungen</a>
-        <button type="button" onclick={logout}>Abmelden</button>
+        <button type="button" disabled={loggingOut} onclick={logout}>Abmelden</button>
       </nav>
       {@render tools?.()}
     {/if}
@@ -96,15 +116,20 @@
 
 <main>
   <InsecureBanner />
+  {#if logoutError}<p role="alert">{logoutError}</p>{/if}
+  {#if session.error}<p role="alert">{session.error} <button onclick={refreshSession}>Erneut versuchen</button></p>{/if}
   {#if view === 'training'}
+    {#key workout}
+    <DraftBar {workout} onResume={item => workout = item} />
     <TrainingView
       bind:this={training}
       {header}
-      {sets}
+      {workout} sets={workout.sets}
       finished={workout.sent}
       onReviewOpen={() => (reviewOpen = true)}
     />
-    <ReviewDialog bind:open={reviewOpen} {sets} {workout} onNew={() => training?.reset()} />
+    <ReviewDialog bind:open={reviewOpen} sets={workout.sets} {workout} onNew={target=>{workout=new Training(target);reviewOpen=false;}} />
+    {/key}
     {#if relogin}
       <dialog id="relogin" aria-label="Anmelden" oncancel={(e) => e.preventDefault()} {@attach (d) => d.showModal()}>
         <Login />
@@ -113,7 +138,7 @@
   {:else}
     {@render header()}
     {#if view === 'loading'}
-      <p role="status">RepLens wird geladen.</p>
+      {#if !session.error}<p role="status">RepLens wird geladen.</p>{/if}
     {:else if view === 'setup'}
       <Setup />
     {:else if view === 'login'}

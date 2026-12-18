@@ -199,3 +199,13 @@ test('legacy browser preferences are imported once', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).length)).toBe(0);
   expect(imports).toHaveLength(0);
 });
+
+test('failed mapping writes identify the server', async ({ page }) => {
+  await signIn(page);
+  await call(page, 'PUT', '/api/opengym', { base: MOCK, token: TOKEN });
+  await importRoutine(page);
+  await page.route('**/api/preferences/*', (r) => r.abort());
+  const picker = page.getByLabel('Bewegungsprofil für Spezialübung');
+  await picker.selectOption((await picker.inputValue()) === 'curl' ? 'push' : 'curl');
+  await expect(page.locator('#message')).toContainText('Server');
+});

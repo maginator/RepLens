@@ -52,7 +52,7 @@ test('review edits, csv and send to mock opengym', async ({ page, request }) => 
   const dialog = page.locator('#review');
   await expect(dialog).toBeVisible();
   await expect(page.locator('#reviewHeading')).toHaveText('Training abschließen');
-  await expect(page.locator('#destinationText')).toHaveText('Ziel · 127.0.0.1:4398');
+  await expect(page.locator('#destinationText')).toHaveText('Ziel · ' + MOCK);
   const rows = dialog.locator('.setLine');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0).locator('strong')).toHaveText('Bizepscurls');

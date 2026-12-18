@@ -71,7 +71,7 @@ test('stored access: token sealed in the database, never in a response', async (
   assert.ok(!JSON.stringify(row).includes(TOKEN));
   assert.equal(row.base, BASE);
   const get = await call(app, 'GET', '/api/opengym', null, cookie);
-  assert.deepEqual(get.json(), { configured: true, base: BASE, scope: row.scope, insecure: false });
+  assert.deepEqual(get.json(), { configured: true, base: BASE, scope: row.scope, version: put.json().version, insecure: false });
   assert.ok(!put.body.includes(TOKEN) && !get.body.includes(TOKEN));
   assert.match(row.scope, /^\d+(-\d+){11}$/);
 
@@ -176,4 +176,96 @@ test('a failed connection to openGym is logged by its code, without address or t
   assert.match(JSON.stringify(warning), /ECONNREFUSED/);
   assert.ok(!log.includes('gym.example.com'), 'no address in the log');
   assert.ok(!log.includes(TOKEN), 'no token in the log');
+});
+
+test('workout is bound to the reviewed destination even after token replacement', async (t) => {
+  const { app, cookie, calls } = await setup(t);
+  const save = async () => (await call(app, 'PUT', '/api/opengym', { base: BASE, token: TOKEN }, cookie)).json();
+  const a = await save();
+  const b = await save();
+  assert.ok(a.version && a.version !== b.version);
+  assert.equal((await call(app, 'GET', '/api/opengym/plans', null, cookie)).json().destination.version, b.version);
+  calls.length = 0;
+  for (const version of [undefined, a.version]) {
+    const res = await call(app, 'POST', '/api/opengym/workout', { version }, cookie);
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.json().error, 'destination-changed');
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('drafts require login, survive reads, protect newer edits and support explicit discard', async (t) => {
+  const { app, cookie, db } = await setup(t);
+  const id = 'replens-' + crypto.randomUUID(),
+    path = '/api/drafts/' + id;
+  const draft = {
+    sets: [{ id: 'curl', planTitle: 'Montag', count: 5, weight: 7, reps: [], unit: 'kg', duration: 3, detected: 5 }],
+    selection: { exercise: 'curl' },
+  };
+  const update = (revision, mutation = crypto.randomUUID()) =>
+    call(app, 'PUT', path, { revision, mutation, draft }, cookie);
+  assert.equal((await call(app, 'GET', '/api/drafts')).statusCode, 401);
+  const mutation = crypto.randomUUID();
+  assert.equal((await update(0, mutation)).statusCode, 200);
+  assert.equal((await update(0, mutation)).json().revision, 1);
+  assert.equal((await update(0)).statusCode, 409);
+  assert.equal((await update(1)).json().revision, 2);
+  assert.equal((await call(app, 'GET', '/api/drafts', null, cookie)).json()[0].id, id);
+  assert.equal((await call(app, 'GET', path, null, cookie)).json().draft.sets[0].weight, 7);
+  assert.ok(!JSON.stringify(db.prepare('SELECT * FROM drafts').all()).includes('Montag'));
+  assert.equal((await call(app, 'DELETE', path, { revision: 1 }, cookie)).statusCode, 409);
+  assert.equal((await call(app, 'DELETE', path, { revision: 2 }, cookie)).statusCode, 200);
+  assert.equal((await update(2)).statusCode, 409);
+  assert.deepEqual((await call(app, 'GET', '/api/drafts', null, cookie)).json(), []);
+});
+
+test('discard prevents sending a stale draft and concurrent edits prevent an upload', async (t) => {
+  const { app, cookie, calls } = await setup(t);
+  const { version } = (await call(app, 'PUT', '/api/opengym', { base: BASE, token: TOKEN }, cookie)).json();
+  const id = 'replens-' + crypto.randomUUID(),
+    path = '/api/drafts/' + id;
+  const draft = {
+    sets: [{ id: 'curl', planTitle: 'Montag', count: 5, weight: 7, reps: [], unit: 'kg', duration: 3, detected: 5 }],
+    selection: { exercise: 'curl' },
+  };
+  await call(app, 'PUT', path, { draft, revision: 0, mutation: crypto.randomUUID() }, cookie);
+  calls.length = 0;
+  const send = (revision) => call(app, 'POST', '/api/opengym/workout', { version, revision, session: { id } }, cookie);
+  assert.equal((await send(0)).json().error, 'draft-changed');
+  await call(app, 'DELETE', path, { revision: 1 }, cookie);
+  assert.equal((await send(1)).json().error, 'draft-changed');
+  assert.equal(calls.length, 0);
+});
+
+test('after a lost confirmation an identical retry is safe, a changed retry is rejected', async (t) => {
+  let writes = 0;
+  const { app, cookie } = await setup(t, {
+    request: async (url, init) => {
+      if (String(url).endsWith('/me')) return Response.json({ token: { scopes: { workouts: 'apply' } } });
+      if (init.method === 'PUT') {
+        writes++;
+        return Response.json({ ok: true });
+      }
+      return Response.json({ state: { workouts: [], unit: 'kg' }, rev: 2, wid: 'demo' });
+    },
+  });
+  const { version } = (await call(app, 'PUT', '/api/opengym', { base: BASE, token: TOKEN }, cookie)).json();
+  const id = 'replens-' + crypto.randomUUID();
+  const draft = {
+    sets: [{ id: 'curl', planTitle: 'Montag', count: 5, weight: 7, reps: [], unit: 'kg', duration: 3, detected: 5 }],
+    selection: { exercise: 'curl' },
+  };
+  await call(app, 'PUT', '/api/drafts/' + id, { draft, revision: 0, mutation: crypto.randomUUID() }, cookie);
+  const session = {
+    id,
+    name: 'Montag',
+    unit: 'kg',
+    rows: [{ id: '0416', group: 'a', weight: 7, count: 5, start: 100, end: 3100 }],
+  };
+  const send = () => call(app, 'POST', '/api/opengym/workout', { version, revision: 1, session }, cookie);
+  assert.equal((await send()).json().ok, true);
+  assert.equal((await send()).json().duplicate, true);
+  session.rows[0].count = 6;
+  assert.equal((await send()).statusCode, 409);
+  assert.equal(writes, 1);
 });

@@ -201,3 +201,12 @@ test('preferences use the injected store', () => {
   changeMapping('s', item, null)
   assert.equal(memory.size, 0)
 })
+
+test('a fresh preferences response replaces the previous session cache', () => {
+  const r = { id: 'a', ex: [{ id: 'mine', reps: 8, sets: 2 }] }
+  const data = { scope: 'one', unit: 'kg' }
+  setPreferenceStore({ get: () => null, set: () => true })
+  changeMapping('one', { gymId: 'mine', timed: false }, 'curl')
+  setPreferenceStore({ get: () => 'push' })
+  assert.equal(resolveRoutine(data, r)[0].profile, 'push')
+})

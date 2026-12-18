@@ -52,7 +52,7 @@
   </div>
   <p class="small">
     Es zählen die geplanten Sätze mit einem Wert über null, bei einseitigen Übungen je Seite.
-    Über „openGym“ kannst du deine Routinen laden. Ergebnisse bleiben bis zum Neuladen im Tab.
+    Über „openGym“ kannst du deine Routinen laden. Gespeicherte Entwürfe kannst du nach dem Neuladen fortsetzen.
     Exportiere sie bei Bedarf als CSV.
   </p>
 </section>

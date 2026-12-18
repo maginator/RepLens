@@ -17,6 +17,7 @@ export const ORIGIN_MESSAGE =
 // Every non-GET call sends a JSON body (the server rejects anything else).
 export async function api(method, path, body) {
   const init = { method, credentials: 'same-origin', headers: {} };
+  if (path === '/api/session' || path === '/api/logout') init.signal = AbortSignal.timeout(10000);
   if (method !== 'GET') {
     init.headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body ?? {});

@@ -21,9 +21,7 @@ let store = {
 export function setPreferenceStore(next) {
   store = next
 }
-const sessionValues = new Map()
 function readSetting(key) {
-  if (sessionValues.has(key)) return sessionValues.get(key)
   try {
     return store.get(key) ?? null
   } catch {
@@ -31,7 +29,6 @@ function readSetting(key) {
   }
 }
 function saveSetting(key, value) {
-  sessionValues.set(key, value)
   try {
     return store.set(key, value)
   } catch {

@@ -40,6 +40,14 @@ const MIGRATIONS = [
     value TEXT NOT NULL
   );
   `,
+  `CREATE TABLE drafts (
+    id TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    mutation TEXT NOT NULL,
+    updated INTEGER NOT NULL,
+    count INTEGER NOT NULL,
+    payload TEXT NOT NULL
+  );`,
 ];
 
 function dataDirError(dir, cause) {

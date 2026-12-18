@@ -17,7 +17,7 @@
   // controls. Edits are written into the sets at once, like the old r[key] = … .
   import { onMount, tick, untrack } from 'svelte';
   import { api, ApiError } from '../lib/api.js';
-  import { uuid } from '../lib/uuid.js';
+  import { readDestination } from '../lib/training.svelte.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
   import { defaultId } from '../../../shared/plans.js';
 
@@ -38,7 +38,11 @@
   };
 
   let dialog, rowsBox, credentials;
-  let destination = null; // host of the stored openGym server, null without one
+  let destination = $state(null);
+  let changed = $derived(!!destination && destination.version !== workout.destination?.version);
+  let checking = $state(true);
+  let targetError = $state('');
+
   let rows = $state([]); // the sets when the dialog was opened
   let version = $state(0); // the row elements are built anew on each open
   let locked = $state(false); // the training was sent when the rows were built
@@ -49,14 +53,30 @@
   let destinationText = $state('');
   let credentialsText = $state('openGym verbinden');
 
-  onMount(async () => {
+  async function checkTarget() {
+    checking = true;
+    targetError = '';
     try {
-      const data = await api('GET', '/api/opengym');
-      destination = data.configured ? new URL(data.base).host : null;
+      destination = await readDestination();
     } catch {
       destination = null;
+      targetError = 'Verbindung zu openGym konnte nicht geprüft werden.';
+    } finally {
+      checking = false;
+      if (open) describeTarget();
     }
-  });
+  }
+  onMount(() => { void checkTarget(); });
+
+  function describeTarget() {
+    credentials.open = !destination && !checking;
+    destinationText = checking ? 'Ziel wird geprüft …' : destination ? 'Ziel · ' + destination.base : 'Zum Senden mit openGym verbinden.';
+    credentialsText = destination ? 'Zugang wechseln' : 'Zugang eingeben';
+  }
+  function confirmTarget() {
+    workout.destination = destination;
+    refresh();
+  }
 
   const checked = () => rows.filter((row) => row.include);
 
@@ -92,9 +112,7 @@
     rows = [...sets];
     locked = workout.sent;
     version++;
-    credentials.open = !destination;
-    destinationText = destination ? 'Ziel · ' + destination : 'Zum Senden mit openGym verbinden.';
-    credentialsText = destination ? 'Zugang wechseln' : 'Zugang eingeben';
+    describeTarget();
     refresh();
     if (!dialog.open) dialog.showModal();
   }
@@ -136,6 +154,8 @@
     if (e.status === 0) return 'Verbindung unterbrochen. Versuche es erneut.';
     if (e.status === 401 && e.error === 'unauthenticated')
       return 'Deine Anmeldung ist abgelaufen. Melde dich an und sende das Training erneut.';
+    if (e.error === 'draft-changed') return 'Der Entwurf wurde inzwischen geändert. Prüfe den aktuellen Stand vor dem Senden.';
+    if (e.error === 'destination-changed') return 'Die openGym-Verbindung wurde geändert. Prüfe das neue Ziel.';
     if (e.status === 409 && e.error === 'not-configured') return 'Trage Serveradresse und Token ein.';
     if (e.status === 409 && e.error === 'secret-unreadable')
       return 'Das API-Token für openGym kann nicht gelesen werden. Trage es unter Einstellungen neu ein.';
@@ -145,7 +165,7 @@
   async function send() {
     if (workout.sent || sending) return;
     await refresh();
-    if (blocked) return;
+    if (blocked || sending || checking || changed || targetError) return;
     if (!destination) {
       credentials.open = true;
       status = 'Trage Serveradresse und Token ein.';
@@ -155,10 +175,17 @@
     status = 'Training wird gespeichert …';
     let result;
     try {
-      result = await api('POST', '/api/opengym/workout', { session: payload() });
+      if (!(await workout.save())) {
+        status = workout.error;
+        return;
+      }
+      result = await api('POST', '/api/opengym/workout', {
+        version: destination.version, revision: workout.revision, session: payload(),
+      });
       if (!result?.ok) throw Error('Keine Bestätigung erhalten.');
       workout.sent = true;
     } catch (e) {
+      if (['destination-changed','not-configured'].includes(e.error)) await checkTarget();
       status = failure(e);
       const access = [400, 401, 403, 404].includes(e.status) && e.error !== 'unauthenticated';
       if (access || ['not-configured', 'secret-unreadable'].includes(e.error)) credentials.open = true;
@@ -174,13 +201,18 @@
     }
   }
 
-  function startNew() {
-    if (!workout.sent && !confirm('Neues Training starten? Alle bisherigen Sätze werden aus diesem Tab entfernt.')) return;
-    workout.sent = false;
-    workout.id = 'replens-' + uuid();
-    sets.length = 0;
-    onNew();
-    open = false;
+  async function startNew() {
+    if (sending || (!workout.sent && !confirm('Neues Training starten und den bisherigen Entwurf löschen?'))) return;
+    sending = true;
+    try {
+      await workout.discard();
+      open = false;
+      onNew(destination);
+    } catch {
+      status = 'Entwurf konnte nicht entfernt werden. Die Sätze bleiben erhalten.';
+    } finally {
+      sending = false;
+    }
   }
 </script>
 
@@ -269,6 +301,12 @@
   </div>
   <div id="destination" hidden={locked}>
     <p id="destinationText">{destinationText}</p>
+    {#if targetError}
+      <p role="alert">{targetError} <button onclick={checkTarget}>Erneut prüfen</button></p>
+    {:else if changed}
+      <p>Der openGym-Zugang wurde neu eingerichtet oder geändert. Bisheriges Ziel · {workout.destination?.base ?? 'Kein Ziel'}</p>
+      <button id="confirmTarget" disabled={sending || checking} onclick={confirmTarget}>Neues Ziel bestätigen</button>
+    {/if}
     <details id="credentials" bind:this={credentials}>
       <summary id="credentialsText">{credentialsText}</summary>
       <p class="small">
@@ -279,7 +317,7 @@
   <p role="status" id="saveStatus">{status}</p>
   <div class="row">
     <button id="newSession" disabled={sending} onclick={startNew}>Neues Training</button
-    ><button class="primary" id="sendWorkout" hidden={locked} disabled={blocked || sending} onclick={send}
+    ><button class="primary" id="sendWorkout" hidden={locked} disabled={blocked || sending || changed || checking || !!targetError} onclick={send}
       >An openGym senden</button
     >
   </div>

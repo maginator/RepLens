@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import { createAuth } from './auth.js';
+import { createDrafts } from './drafts.js';
 import { createOpenGym } from './opengym.js';
 import { createCameras } from './cameras.js';
 import { createPreferences } from './preferences.js';
@@ -81,7 +82,9 @@ export async function buildApp({ config, db, vault, clock = Date.now, log = true
   app.decorate('requireSession', auth.requireSession);
   app.get('/api/health', async () => ({ ok: true }));
   await app.register(auth.authRoutes);
-  await app.register(createOpenGym({ db, vault, config, deps }));
+  const drafts = createDrafts({ db, vault });
+  await app.register(drafts.routes);
+  await app.register(createOpenGym({ db, vault, config, deps, drafts }));
   await app.register(createCameras({ db, vault, deps }));
   await app.register(createPreferences({ db }));
 

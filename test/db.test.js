@@ -12,15 +12,15 @@ async function tmp(t) {
   return dir;
 }
 
-test('fresh database has all tables at version 1', async (t) => {
+test('fresh database has all tables at version 2', async (t) => {
   const dir = await tmp(t);
   const db = openDatabase(join(dir, 'sub', 'replens.db'));
   t.after(() => db.close());
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name);
-  for (const n of ['account', 'setup_code', 'sessions', 'opengym', 'cameras', 'preferences']) {
+  for (const n of ['account', 'setup_code', 'sessions', 'opengym', 'cameras', 'preferences', 'drafts']) {
     assert.ok(tables.includes(n), n);
   }
-  assert.equal(db.pragma('user_version', { simple: true }), 1);
+  assert.equal(db.pragma('user_version', { simple: true }), 2);
   assert.equal(db.pragma('journal_mode', { simple: true }), 'wal');
   assert.equal(db.pragma('foreign_keys', { simple: true }), 1);
 });
@@ -33,7 +33,7 @@ test('reopening does not migrate again', async (t) => {
   a.close();
   const b = openDatabase(file);
   t.after(() => b.close());
-  assert.equal(b.pragma('user_version', { simple: true }), 1);
+  assert.equal(b.pragma('user_version', { simple: true }), 2);
   assert.equal(b.prepare('SELECT value FROM preferences WHERE key = ?').get('k').value, 'v');
 });
 
@@ -60,4 +60,16 @@ test('a schema newer than this version is refused', async (t) => {
   t.after(() => again.close());
   assert.equal(again.pragma('user_version', { simple: true }), 7, 'the database is left as it was');
   assert.deepEqual(again.prepare("SELECT name FROM sqlite_master WHERE type='table'").all(), []);
+});
+
+test('an existing v1 database upgrades in place and retains preferences', async (t) => {
+  const file = join(await tmp(t), 'old.db');
+  const db = openDatabase(file);
+  db.exec("DROP TABLE IF EXISTS drafts; PRAGMA user_version=1; INSERT INTO preferences VALUES ('old','true')");
+  db.close();
+  const migrated = openDatabase(file);
+  t.after(() => migrated.close());
+  assert.equal(migrated.pragma('user_version', { simple: true }), 2);
+  assert.equal(migrated.prepare("SELECT value FROM preferences WHERE key='old'").get().value, 'true');
+  assert.deepEqual(migrated.prepare('SELECT * FROM drafts').all(), []);
 });

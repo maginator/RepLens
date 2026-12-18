@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { VaultError } from './vault.js'
 import { serverScope } from '../shared/preferences.js'
@@ -121,7 +122,12 @@ function sendError(reply, error) {
   return reply.code(status).send({ error: ERRORS[status] ?? `opengym-${status}` })
 }
 
-export function createOpenGym({ db, vault, config, deps = {} }) {
+// A new vault nonce changes this opaque identifier even when only the token changes.
+function destination(row) {
+  return { base: row.base, version: createHash('sha256').update(row.token_sealed).digest('hex') }
+}
+
+export function createOpenGym({ db, vault, config, deps = {}, drafts }) {
   const request = deps.request ?? fetch
   const options = { allowHttp: config.opengymAllowHttp, resolve: deps.resolve ?? lookup }
 
@@ -150,9 +156,9 @@ export function createOpenGym({ db, vault, config, deps = {} }) {
     }
 
     app.get('/api/opengym', guard, guarded(async () => {
-      const row = db.prepare('SELECT base, scope FROM opengym WHERE id = 1').get()
+      const row = db.prepare('SELECT base, scope, token_sealed FROM opengym WHERE id = 1').get()
       if (!row) return { configured: false }
-      return { configured: true, base: row.base, scope: row.scope, insecure: new URL(row.base).protocol === 'http:' }
+      return { configured: true, ...destination(row), scope: row.scope, insecure: new URL(row.base).protocol === 'http:' }
     }))
 
     app.put('/api/opengym', { ...guard, bodyLimit: 4096 }, guarded(async (req) => {
@@ -162,12 +168,13 @@ export function createOpenGym({ db, vault, config, deps = {} }) {
       await api('me')
       const url = new URL(base)
       const scope = await serverScope(base)
+      const sealed = vault.seal(token)
       db.prepare('INSERT OR REPLACE INTO opengym (id, base, token_sealed, scope) VALUES (1, ?, ?, ?)').run(
         base,
-        vault.seal(token),
+        sealed,
         scope,
       )
-      return { configured: true, base, scope, insecure: url.protocol === 'http:' }
+      return { configured: true, ...destination({base,token_sealed:sealed}), scope, insecure: url.protocol === 'http:' }
     }))
 
     app.delete('/api/opengym', guard, guarded(async () => {
@@ -183,12 +190,15 @@ export function createOpenGym({ db, vault, config, deps = {} }) {
 
     app.get('/api/opengym/plans', guard, guarded(async () => {
       const { row, input } = load()
-      return { ...(await getPlans(input, request, options)), scope: row.scope }
+      return { ...(await getPlans(input, request, options)), scope: row.scope, destination: destination(row) }
     }))
 
-    app.post('/api/opengym/workout', { ...guard, bodyLimit: 131072 }, guarded(async (req) => {
-      const { input } = load()
-      return saveWorkout({ ...input, session: req.body?.session }, request, options)
+    app.post('/api/opengym/workout', { ...guard, bodyLimit: 131072 }, guarded(async (req, reply) => {
+      const { row, input } = load()
+      const { version, session } = req.body ?? {}
+      if (version !== destination(row).version)
+        return reply.code(409).send({ error: 'destination-changed' })
+      return drafts.send(req.body, reply, () => saveWorkout({ ...input, session }, request, options))
     }))
   }
 }

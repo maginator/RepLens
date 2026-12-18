@@ -2,6 +2,26 @@
 
 RepLens zählt Wiederholungen und Haltezeiten aus dem Kamerabild und überträgt das Training an einen [openGym](https://github.com/DuarteSantos8/openGym)-Server. Die Bewegungsanalyse läuft im Browser. Video, Bilder und Gelenkdaten verlassen deinen Server nicht. RepLens läuft als ein Container auf dem eigenen Server und gehört einer Person: ein Passwort, kein Benutzerkonto bei einem Dritten.
 
+## Testversion 0.5.0
+
+[Kurzer Testablauf vor dem Merge](docs/TEST_0.5.0.md)
+
+Zum Testen des Feature-Branches lokal `Start.command` im Worktree öffnen. Für Docker in diesem Verzeichnis `docker compose up -d --build` verwenden. Das veröffentlichte Image kann noch auf einem älteren Stand sein. Vor dem ersten Start mit bestehenden Daten das Volume sichern. Das Upgrade auf Schema 2 legt die Entwurfstabelle an. Für einen Rückwechsel zur Vorgängerversion die Sicherung zurückspielen.
+
+### Training fortsetzen
+
+Nach jedem beendeten Satz und jeder gültigen Korrektur schreibt RepLens einen verschlüsselten Entwurf in die SQLite-Datenbank. Warte vor dem Neuladen auf „Entwurf gespeichert“. Bei einem Verbindungsfehler den Tab offen lassen und „Erneut speichern“ wählen. Noch laufende Wiederholungen lassen sich nach einem Absturz nicht wiederherstellen.
+
+- Nach dem Anmelden oder Neuladen lassen sich Entwürfe anhand von Datum, Uhrzeit und Satzzahl auswählen. „Fortsetzen“ lädt den angewendeten Plan, die aktuelle Übung, Seite, das Gewicht, abgeschlossene Sätze und die Auswertung. Die Kamera erneut verbinden und den Maßstab bei Bedarf neu bestimmen.
+- Der Wechsel in die Einstellungen beendet einen laufenden Satz und trennt die Kamera. Plan und Ergebnisse bleiben erhalten.
+- Öffnen zwei Tabs denselben Entwurf, kann ein älterer Stand neuere Änderungen nicht überschreiben. Bei einem Konflikt die lokalen Sätze als CSV sichern und die Seite neu laden.
+- Erst „An openGym senden“ überträgt die ausgewählten Sätze. Prüfe bei geändertem Zugang die neue Zieladresse, bestätige den Zugang und sende anschließend erneut. Auch das erneute Speichern eines Tokens erfordert eine Bestätigung.
+- Nach erfolgreichem Versand wird der gesamte Entwurf gelöscht, einschließlich abgewählter Sätze. Bei Bedarf zuvor alle Sätze als CSV sichern. „Verwerfen“ löscht den gewählten Entwurf ohne Übertragung.
+
+### Was die Kamera erkennt
+
+Die Übung ergibt sich aus dem Plan und dem gewählten Profil. Die Kamera misst Winkel und Bewegungsphasen. Der Weg in Zentimetern ist eine Schätzung des vertikalen Hubs eines Körperpunkts, etwa des Handgelenks. Mehr zu den Grenzen und den [Ideen für die Bewegungsanalyse](docs/FUTURE_FEATURES.md).
+
 ## Installation mit Docker Compose
 
 1. Die Datei `docker-compose.yml` aus diesem Repository in einen leeren Ordner legen.
@@ -111,9 +131,9 @@ docker run --rm -v replens-data:/data -v "$PWD":/backup debian:trixie-slim sh -c
 docker compose start
 ```
 
-Im Volume liegen die Datenbank und der Schlüssel, der openGym-Token und Kamera-Links verschlüsselt. Wer das Volume sichert, sichert damit Datenbank und Schlüssel gemeinsam: Wer die Sicherung lesen kann, kann auch die gespeicherten Zugänge entschlüsseln. Bewahre die Sicherung entsprechend geschützt auf. Wer das möchte, setzt `REPLENS_SECRET_KEY` und verwahrt den Schlüssel getrennt vom Volume.
+Im Volume liegen die Datenbank und der Schlüssel, der openGym-Token, Kamera-Links und Trainingsentwürfe verschlüsselt. Wer das Volume sichert, sichert damit Datenbank und Schlüssel gemeinsam: Wer die Sicherung lesen kann, kann auch die gespeicherten Zugänge entschlüsseln. Bewahre die Sicherung entsprechend geschützt auf. Wer das möchte, setzt `REPLENS_SECRET_KEY` und verwahrt den Schlüssel getrennt vom Volume.
 
-Eine Datenbank ohne den passenden Schlüssel bleibt benutzbar. Die gespeicherten Zugänge lassen sich dann nicht mehr lesen, RepLens meldet das in den Einstellungen, und du gibst sie neu ein.
+Eine Datenbank ohne den passenden Schlüssel bleibt benutzbar. Die gespeicherten Entwürfe und Zugänge lassen sich dann nicht mehr lesen, RepLens meldet das in den Einstellungen, und du gibst sie neu ein.
 
 ## Kameras
 
@@ -129,7 +149,7 @@ Kameras legst du unter Einstellungen an. RepLens speichert den Link verschlüsse
 ## openGym
 
 1. Auf dem eigenen openGym-Server unter Einstellungen → Integrationen → API-Tokens einen Schlüssel mit Leserechten für „Pläne und Routinen“ erstellen. Zum Speichern zusätzlich „Workouts · Direkt ändern“ aktivieren. Dafür muss der Server [API-Tokens](https://github.com/DuarteSantos8/openGym/blob/main/docs/API_TOKENS.md) unterstützen.
-2. In RepLens unter Einstellungen die HTTPS-Basisadresse (ohne API-Pfad) und den Schlüssel eintragen. RepLens speichert beides verschlüsselt auf dem Server. Der Browser bekommt den Schlüssel nie zurück.
+2. In RepLens unter Einstellungen die HTTPS-Basisadresse (ohne API-Pfad) und den Schlüssel eintragen. RepLens speichert die Basisadresse und verschlüsselt den Schlüssel auf dem Server. Der Browser bekommt den Schlüssel nie zurück.
 3. Danach laden die Trainingsansicht und „An openGym senden“ ohne erneute Eingabe.
 
 Standardmäßig ist nur `https://` erlaubt, `http://` nur für `localhost`, `127.0.0.1` und `[::1]`.
@@ -199,6 +219,8 @@ Wer das nicht möchte, ordnet die Übungen im Container neu zu. In beiden Fälle
 - `npm run e2e` baut die Oberfläche in einer Testvariante und führt die Playwright-Tests aus.
 - `npm run build` schreibt die Produktionsoberfläche nach `dist/web`.
 - Verzeichnisse: `server/` (Fastify, SQLite, Kamera und openGym), `shared/` (Logik für Server und Browser), `web/` (Svelte-Oberfläche), `e2e/` (Browser-Tests).
+
+Bei Pull Requests nach `main` laufen Produktionsbuild, Node-Tests und Playwright-Tests. Der Job zum Veröffentlichen des Images bleibt dabei deaktiviert.
 
 Veröffentlicht wird über den Workflow `.github/workflows/image.yml`: Ein Tag `v*` führt die Tests aus und baut das Image für `linux/amd64` und `linux/arm64` nach `ghcr.io/maginator/replens`. `latest` bekommt nur ein Tag ohne Zusatz wie `-rc.1`. Ein manueller Lauf veröffentlicht nur ein Image mit dem Commit als Tag (`sha-…`). Nach der ersten Veröffentlichung muss das Paket auf GitHub unter Packages → Package settings auf „Public“ gestellt werden, sonst kann `docker compose pull` es ohne Anmeldung nicht laden.
 
