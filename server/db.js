@@ -60,9 +60,16 @@ export function openDatabase(file) {
   } catch (cause) {
     throw dataDirError(dir, cause);
   }
+  // Checked before anything is written: an older image must not run on a newer schema.
+  const version = db.pragma('user_version', { simple: true });
+  if (version > MIGRATIONS.length) {
+    db.close();
+    throw new Error(
+      `Die Datenbank ${file} hat die Schemaversion ${version} und stammt von einer neueren RepLens-Version. Diese Version kennt nur Schemaversion ${MIGRATIONS.length}. Starte die neuere Version von RepLens.`,
+    );
+  }
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
-  const version = db.pragma('user_version', { simple: true });
   for (let i = version; i < MIGRATIONS.length; i++) {
     db.transaction(() => {
       db.exec(MIGRATIONS[i]);

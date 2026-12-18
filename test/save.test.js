@@ -100,3 +100,24 @@ test('workout date follows the browser time zone', () => {
   assert.equal(newYork.tz, 'America/New_York')
   assert.equal(build('Mars/Base').tz, Intl.DateTimeFormat().resolvedOptions().timeZone)
 })
+test('every zone the browser can report is accepted, anything else falls back', () => {
+  const t = Date.UTC(2026, 11, 17, 20, 0)
+  const build = (tz) =>
+    buildWorkout({
+      ...session,
+      tz,
+      rows: [
+        { ...row, id: '3544', group: 'b', side: null, count: 24.6, weight: 0, start: t, end: t + 20000 },
+      ],
+    })
+  assert.equal(build('UTC').tz, 'UTC')
+  assert.equal(build('UTC').d, '2026-12-17')
+  const kolkata = build('Asia/Kolkata')
+  assert.equal(kolkata.tz, 'Asia/Kolkata')
+  assert.equal(kolkata.d, '2026-12-18')
+  assert.equal(build('Europe/Kyiv').tz, 'Europe/Kyiv')
+  const fallback = Intl.DateTimeFormat().resolvedOptions().timeZone
+  for (const tz of [undefined, null, 42, {}, '', 'Mars/Base', 'Europe/' + 'x'.repeat(80)]) {
+    assert.equal(build(tz).tz, fallback, String(tz))
+  }
+})

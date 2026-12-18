@@ -56,6 +56,19 @@ function parsePublicUrl(value) {
   return url;
 }
 
+// The placeholder an older docker-compose.yml showed as an example value.
+const SETUP_CODE_PLACEHOLDER = 'ÄNDERE-MICH';
+
+function parseSetupCode(value) {
+  const code = optional(value);
+  if (code === null) return null;
+  const normalized = code.trim().toUpperCase();
+  if (normalized.length < 8 || normalized === SETUP_CODE_PLACEHOLDER) {
+    throw new ConfigError('REPLENS_SETUP_CODE muss ein eigener Code mit mindestens 8 Zeichen sein.');
+  }
+  return code;
+}
+
 export function loadConfig(env = process.env) {
   return {
     port: parsePort(env.REPLENS_PORT),
@@ -64,7 +77,7 @@ export function loadConfig(env = process.env) {
     tls: parseTls(env),
     trustProxy: bool(env.REPLENS_TRUST_PROXY),
     publicUrl: parsePublicUrl(env.REPLENS_PUBLIC_URL),
-    setupCode: optional(env.REPLENS_SETUP_CODE),
+    setupCode: parseSetupCode(env.REPLENS_SETUP_CODE),
     secretKey: optional(env.REPLENS_SECRET_KEY),
     opengymAllowHttp: bool(env.REPLENS_OPENGYM_ALLOW_HTTP),
   };

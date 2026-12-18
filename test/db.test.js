@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, chmod, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import Database from 'better-sqlite3';
 import { openDatabase } from '../server/db.js';
 
 async function tmp(t) {
@@ -46,4 +47,17 @@ test('unwritable directory fails with path and REPLENS_DATA', { skip: process.ge
   } finally {
     await chmod(ro, 0o700);
   }
+});
+
+test('a schema newer than this version is refused', async (t) => {
+  const dir = await tmp(t);
+  const file = join(dir, 'replens.db');
+  const newer = new Database(file);
+  newer.pragma('user_version = 7');
+  newer.close();
+  assert.throws(() => openDatabase(file), (e) => /neuere/.test(e.message) && /Schemaversion 7/.test(e.message) && e.message.includes(file));
+  const again = new Database(file);
+  t.after(() => again.close());
+  assert.equal(again.pragma('user_version', { simple: true }), 7, 'the database is left as it was');
+  assert.deepEqual(again.prepare("SELECT name FROM sqlite_master WHERE type='table'").all(), []);
 });

@@ -211,6 +211,31 @@ test('trusted proxy: client-chosen X-Forwarded-For does not escape the limit', a
   assert.equal((await login('198.51.100.1, 10.0.0.2')).statusCode, 401, 'another client behind the proxy has its own limit');
 });
 
+test('trusted proxy: only a loopback or private peer counts as the proxy', async (t) => {
+  const env = await setup(t, { REPLENS_TRUST_PROXY: 'true' });
+  await setUp(env);
+  const login = (remoteAddress, forwardedFor) =>
+    env.app.inject({
+      method: 'POST',
+      url: '/api/login',
+      remoteAddress,
+      headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': forwardedFor },
+      payload: JSON.stringify({ password: 'falsch-falsch' }),
+    });
+  // A client that reaches the port directly cannot pick a new address per request.
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await login('203.0.113.7', `198.51.100.${i}`)).statusCode, 401);
+  }
+  assert.equal((await login('203.0.113.7', '198.51.100.99')).statusCode, 429);
+  assert.equal((await login('::ffff:203.0.113.8', '198.51.100.1')).statusCode, 401);
+
+  // Behind a proxy in a private network, every client keeps its own limit.
+  const peers = ['172.18.0.3', '10.1.2.3', '192.168.5.5', '::ffff:172.18.0.3', 'fd00::5', 'fe80::1', '::1', '127.0.0.5'];
+  for (const [j, peer] of peers.entries()) {
+    for (let i = 0; i < 6; i++) assert.equal((await login(peer, `192.0.2.${j * 10 + i}`)).statusCode, 401, peer);
+  }
+});
+
 test('sessions expire after 30 days unless used', async (t) => {
   const env = await setup(t);
   const { app, clock } = env;

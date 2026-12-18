@@ -8,7 +8,16 @@ const check = (ok) => {
   if (!ok) fail(422)
 }
 const empty = (timed) => ({ w: 0, [timed ? 'sec' : 'r']: 0, done: false })
-const timeZones = new Set(Intl.supportedValuesOf('timeZone'))
+// Intl.supportedValuesOf lacks UTC and aliases such as Asia/Kolkata, which browsers report.
+function isTimeZone(tz) {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
 
 export function buildWorkout(session, routines = []) {
   const { id, rows, name, unit } = session || {}
@@ -110,7 +119,7 @@ export function buildWorkout(session, routines = []) {
     if (!timed) vol += row.weight * row.count * (both ? 2 : 1)
   }
   check(groups.size <= 40 && end - start <= 86400000)
-  const zone = timeZones.has(session?.tz) ? session.tz : null
+  const zone = isTimeZone(session?.tz) ? session.tz : null
   const date = new Date(start)
   const d = zone
     ? new Intl.DateTimeFormat('en-CA', {

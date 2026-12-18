@@ -25,7 +25,7 @@ test('parses values', () => {
     REPLENS_TRUST_PROXY: '1',
     REPLENS_OPENGYM_ALLOW_HTTP: 'true',
     REPLENS_PUBLIC_URL: 'https://gym.example.com',
-    REPLENS_SETUP_CODE: 'abc',
+    REPLENS_SETUP_CODE: 'abcd-2345',
     REPLENS_SECRET_KEY: 'k',
   });
   assert.equal(c.port, 8080);
@@ -36,7 +36,7 @@ test('parses values', () => {
   assert.equal(c.opengymAllowHttp, true);
   assert.ok(c.publicUrl instanceof URL);
   assert.equal(c.publicUrl.origin, 'https://gym.example.com');
-  assert.equal(c.setupCode, 'abc');
+  assert.equal(c.setupCode, 'abcd-2345');
   assert.equal(c.secretKey, 'k');
 });
 
@@ -55,4 +55,16 @@ test('invalid values throw ConfigError naming the variable', () => {
   assert.throws(() => loadConfig({ REPLENS_TLS: 'file', REPLENS_TLS_CERT: '/c' }), /REPLENS_TLS_KEY/);
   assert.throws(() => loadConfig({ REPLENS_PUBLIC_URL: 'ftp://x' }), /REPLENS_PUBLIC_URL/);
   assert.throws(() => loadConfig({ REPLENS_PUBLIC_URL: 'nonsense' }), /REPLENS_PUBLIC_URL/);
+});
+
+test('setup code must be at least 8 characters and not the compose placeholder', () => {
+  for (const code of ['abc', '1234567', 'ändere-mich']) {
+    assert.throws(
+      () => loadConfig({ REPLENS_SETUP_CODE: code }),
+      (e) => e instanceof ConfigError && /REPLENS_SETUP_CODE/.test(e.message) && /mindestens 8 Zeichen/.test(e.message) && !e.message.includes(code),
+      code,
+    );
+  }
+  assert.equal(loadConfig({ REPLENS_SETUP_CODE: '12345678' }).setupCode, '12345678');
+  assert.equal(loadConfig({ REPLENS_SETUP_CODE: '' }).setupCode, null);
 });

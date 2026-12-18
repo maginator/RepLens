@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { Writable } from 'node:stream';
 import { loadConfig } from '../server/config.js';
 import { openDatabase } from '../server/db.js';
 import { createVault } from '../server/vault.js';
@@ -25,7 +26,7 @@ function openGymMock(calls) {
   };
 }
 
-async function setup(t, { env = {}, key = randomBytes(32) } = {}) {
+async function setup(t, { env = {}, key = randomBytes(32), request, log = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'replens-og-'));
   const db = openDatabase(join(dir, 'replens.db'));
   const calls = [];
@@ -34,9 +35,9 @@ async function setup(t, { env = {}, key = randomBytes(32) } = {}) {
     config,
     db,
     vault: createVault(key),
-    log: false,
+    log,
     webRoot: join(dir, 'missing-web'),
-    deps: { request: openGymMock(calls), resolve: async () => ({ address: '172.18.0.4', family: 4 }) },
+    deps: { request: request ?? openGymMock(calls), resolve: async () => ({ address: '172.18.0.4', family: 4 }) },
   });
   t.after(() => app.close());
   t.after(async () => {
@@ -153,4 +154,26 @@ test('a different vault key yields 409 secret-unreadable and the app keeps runni
   assert.equal(calls.length, 0);
   assert.equal((await call(app, 'GET', '/api/health')).statusCode, 200);
   assert.equal((await call(app, 'GET', '/api/opengym', null, first.cookie)).json().configured, true);
+});
+
+test('a failed connection to openGym is logged by its code, without address or token', async (t) => {
+  const lines = [];
+  const stream = new Writable({
+    write(chunk, _enc, done) {
+      lines.push(chunk.toString());
+      done();
+    },
+  });
+  const refused = async () => {
+    throw new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED 10.0.0.9:443'), { code: 'ECONNREFUSED' }) });
+  };
+  const { app, cookie } = await setup(t, { request: refused, log: { level: 'info', stream } });
+  const put = await call(app, 'PUT', '/api/opengym', { base: BASE, token: TOKEN }, cookie);
+  assert.equal(put.statusCode, 502);
+  const log = lines.join('');
+  const warning = lines.map((line) => JSON.parse(line)).find((entry) => entry.level === 40);
+  assert.ok(warning, 'a warn line');
+  assert.match(JSON.stringify(warning), /ECONNREFUSED/);
+  assert.ok(!log.includes('gym.example.com'), 'no address in the log');
+  assert.ok(!log.includes(TOKEN), 'no token in the log');
 });

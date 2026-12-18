@@ -7,6 +7,7 @@ import { createAuth } from './auth.js';
 import { createOpenGym } from './opengym.js';
 import { createCameras } from './cameras.js';
 import { createPreferences } from './preferences.js';
+import { isLocalPeer } from './network.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -55,9 +56,10 @@ function originGuard(config) {
 }
 
 export async function buildApp({ config, db, vault, clock = Date.now, log = true, webRoot = 'dist/web', deps = {}, https = null }) {
-  // REPLENS_TRUST_PROXY trusts exactly one hop, the reverse proxy in front of RepLens.
-  // request.ip is then the address that proxy appended, which a client cannot forge.
-  const trustProxy = config.trustProxy ? (_address, hop) => hop === 0 : false;
+  // REPLENS_TRUST_PROXY trusts exactly one hop, the reverse proxy in front of RepLens, and only
+  // when it connects from loopback or a private network. request.ip is then the address that
+  // proxy appended. A client that reaches the port directly keeps its own address.
+  const trustProxy = config.trustProxy ? (address, hop) => hop === 0 && isLocalPeer(address) : false;
   // maxParamLength: a 512-character preference key can be several times longer URL-encoded.
   const app = Fastify({ logger: log, trustProxy, ...(https ? { https } : {}), forceCloseConnections: true, routerOptions: { maxParamLength: 4096 } });
 

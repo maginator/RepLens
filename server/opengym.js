@@ -2,19 +2,11 @@ import { lookup } from 'node:dns/promises'
 import { VaultError } from './vault.js'
 import { serverScope } from '../shared/preferences.js'
 import { fail, saveWorkout as append } from './workout.js'
+import { isPrivateIPv4 } from './network.js'
 const text = (v) => (typeof v === 'string' ? v.slice(0, 160) : '')
 const number = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null)
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]']
 const TOKEN = /^ogt_[a-zA-Z0-9_-]{43}$/
-const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
-
-function isPrivateIPv4(host) {
-  const m = IPV4.exec(host)
-  if (!m) return false
-  const [a, b, c, d] = m.slice(1).map(Number)
-  if ([a, b, c, d].some((n) => n > 255)) return false
-  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
-}
 
 export async function checkOpenGymBase(base, { allowHttp = false, resolve = lookup } = {}) {
   let url
@@ -140,6 +132,12 @@ export function createOpenGym({ db, vault, config, deps = {} }) {
         return await handler(req, reply)
       } catch (error) {
         if (error?.notConfigured) return reply.code(409).send({ error: 'not-configured' })
+        // A failed connection (refused, DNS, TLS, timeout) has no status. Only its code is
+        // logged, never the address or the token.
+        if (!(error instanceof VaultError) && !Number.isInteger(error?.status)) {
+          const code = String(error?.cause?.code ?? error?.name ?? 'Error').slice(0, 64)
+          req.log.warn({ code }, `openGym-Anfrage fehlgeschlagen (${code}).`)
+        }
         return sendError(reply, error)
       }
     }
