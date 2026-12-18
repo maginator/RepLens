@@ -30,7 +30,8 @@ export async function api(method, path, body) {
     // empty or non-JSON body
   }
   if (!response.ok) {
-    if (response.status === 401 && session.ready && path !== '/api/login') session.authenticated = false;
+    // Only the server's own "no session" answer ends the session; a relayed openGym 401 does not.
+    if (response.status === 401 && data?.error === 'unauthenticated') session.authenticated = false;
     throw new ApiError(response.status, data?.error ?? null, response.headers);
   }
   return data;

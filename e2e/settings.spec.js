@@ -71,6 +71,21 @@ test('opengym settings never show the token', async ({ page }) => {
   await expect(section.getByRole('status')).toHaveText('Verbindung erfolgreich.');
 });
 
+test('a token rejected by openGym does not log the user out', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  const section = page.locator('section', { has: page.getByRole('heading', { name: 'openGym' }) });
+
+  await section.getByLabel('Adresse des Servers').fill(MOCK);
+  await section.getByLabel('Schlüssel').fill('ogt_' + 'r'.repeat(43));
+  await section.getByRole('button', { name: 'Speichern' }).click();
+  await expect(section.getByRole('alert')).toContainText('abgelehnt');
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Anmelden' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Training' })).toBeVisible();
+});
+
 test('cameras can be added, renamed and removed', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
