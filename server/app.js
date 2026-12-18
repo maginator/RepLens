@@ -6,6 +6,7 @@ import fastifyStatic from '@fastify/static';
 import { createAuth } from './auth.js';
 import { createOpenGym } from './opengym.js';
 import { createCameras } from './cameras.js';
+import { createPreferences } from './preferences.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -57,7 +58,8 @@ export async function buildApp({ config, db, vault, clock = Date.now, log = true
   // REPLENS_TRUST_PROXY trusts exactly one hop, the reverse proxy in front of RepLens.
   // request.ip is then the address that proxy appended, which a client cannot forge.
   const trustProxy = config.trustProxy ? (_address, hop) => hop === 0 : false;
-  const app = Fastify({ logger: log, trustProxy, forceCloseConnections: true });
+  // maxParamLength: a 512-character preference key can be several times longer URL-encoded.
+  const app = Fastify({ logger: log, trustProxy, forceCloseConnections: true, maxParamLength: 4096 });
 
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(SECURITY_HEADERS);
@@ -79,6 +81,7 @@ export async function buildApp({ config, db, vault, clock = Date.now, log = true
   await app.register(auth.authRoutes);
   await app.register(createOpenGym({ db, vault, config, deps }));
   await app.register(createCameras({ db, vault, deps }));
+  await app.register(createPreferences({ db }));
 
   const root = resolve(webRoot);
   const hasWeb = existsSync(root);
