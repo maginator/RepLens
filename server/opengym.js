@@ -45,10 +45,13 @@ export async function checkOpenGymBase(base, { allowHttp = false, resolve = look
 }
 
 async function client({ base, token }, request, options) {
-  const url = await checkOpenGymBase(base, options)
   if (typeof token !== 'string' || !TOKEN.test(token)) fail(400)
-  const path = url.pathname.replace(/\/+$/, '') + '/api/token/'
   return async (route, body) => {
+    // Checked again before every request, because one client makes several (me, data, PUT data).
+    // Residual risk: fetch resolves the name itself, so a rebinding answer between check and
+    // connect is not excluded; pinning the address would need a custom dispatcher (new dependency).
+    const url = await checkOpenGymBase(base, options)
+    const path = url.pathname.replace(/\/+$/, '') + '/api/token/'
     const endpoint = new URL(url)
     endpoint.pathname = path + route
     const response = await request(endpoint, {

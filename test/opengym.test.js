@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getPlans, checkOpenGymBase } from '../server/opengym.js'
+import { getPlans, saveWorkout, checkOpenGymBase } from '../server/opengym.js'
 import { planFromRoutine, scheduled } from '../shared/plans.js'
 const token = 'ogt_' + 'x'.repeat(43)
 const state = {
@@ -92,6 +92,35 @@ test('http only with the switch and only to the home network', async () => {
   assert.ok(await checkOpenGymBase('https://gym.example.com', { allowHttp: false, resolve }))
   assert.ok(await checkOpenGymBase('http://localhost:3000', { allowHttp: false, resolve }))
   assert.ok(await checkOpenGymBase('http://[::1]:3000', { allowHttp: false, resolve }))
+})
+test('http://opengym resolving to a public address is rejected with the switch on', async () => {
+  await assert.rejects(
+    checkOpenGymBase('http://opengym', { allowHttp: true, resolve: async () => ({ address: '93.184.216.34', family: 4 }) }),
+    { status: 400 },
+  )
+})
+test('the home-network check runs before every request of a multi-request flow', async () => {
+  const start = Date.now() - 400000
+  const session = {
+    id: 'replens-' + crypto.randomUUID(),
+    unit: 'kg',
+    name: 'Test',
+    rows: [{ id: '3544', group: 'b', count: 20, weight: 0, start, end: start + 20000 }],
+  }
+  let lookups = 0
+  const resolve = async () => ({ address: ++lookups === 1 ? '172.18.0.4' : '93.184.216.34', family: 4 })
+  const urls = []
+  const request = async (url, init) => {
+    urls.push(String(url))
+    if (url.pathname.endsWith('/me')) return Response.json({ token: { scopes: { workouts: 'apply' } } })
+    return Response.json({ rev: 1, wid: 'w', state: { workouts: [], unit: 'kg' } })
+  }
+  await assert.rejects(
+    saveWorkout({ base: 'http://opengym:8080', token, session }, request, { allowHttp: true, resolve }),
+    { status: 400 },
+  )
+  assert.equal(lookups, 2)
+  assert.deepEqual(urls, ['http://opengym:8080/api/token/me'])
 })
 test('all eight built-in exercises map from catalogue IDs', () => {
   assert.deepEqual(
