@@ -36,7 +36,6 @@ async function setup(t, { env = {}, web = false } = {}) {
     log: { level: 'info', stream },
     webRoot,
   });
-  app.get('/api/opengym', { preHandler: app.requireSession }, async () => ({ ok: true }));
   t.after(async () => {
     await app.close();
     db.close();

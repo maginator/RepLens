@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { getPlans } from '../opengym.js'
+import { getPlans, checkOpenGymBase } from '../server/opengym.js'
 import { planFromRoutine, scheduled } from '../shared/plans.js'
 const token = 'ogt_' + 'x'.repeat(43)
 const state = {
@@ -70,6 +70,28 @@ test('untrusted transport, credentials in address, invalid token and absent plan
     ),
     { status: 403 },
   )
+})
+test('http only with the switch and only to the home network', async () => {
+  const resolve = async (host) => ({ address: host === 'opengym' ? '172.18.0.4' : '93.184.216.34', family: 4 })
+  await assert.rejects(checkOpenGymBase('http://192.168.1.5:8080', { allowHttp: false, resolve }), { status: 400 })
+  await assert.rejects(checkOpenGymBase('http://opengym:8080', { allowHttp: false, resolve }), { status: 400 })
+  for (const base of ['http://192.168.1.5:8080', 'http://10.0.0.2', 'http://172.31.0.1', 'http://opengym:8080'])
+    assert.equal((await checkOpenGymBase(base, { allowHttp: true, resolve })).href, new URL(base).href)
+  for (const base of [
+    'http://8.8.8.8',
+    'http://172.32.0.1',
+    'http://gym.example.com',
+    'http://[fd00::1]',
+    'http://other',
+  ])
+    await assert.rejects(checkOpenGymBase(base, { allowHttp: true, resolve }), { status: 400 }, base)
+  await assert.rejects(
+    checkOpenGymBase('http://nowhere', { allowHttp: true, resolve: async () => Promise.reject(new Error('x')) }),
+    { status: 400 },
+  )
+  assert.ok(await checkOpenGymBase('https://gym.example.com', { allowHttp: false, resolve }))
+  assert.ok(await checkOpenGymBase('http://localhost:3000', { allowHttp: false, resolve }))
+  assert.ok(await checkOpenGymBase('http://[::1]:3000', { allowHttp: false, resolve }))
 })
 test('all eight built-in exercises map from catalogue IDs', () => {
   assert.deepEqual(

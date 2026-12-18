@@ -1,4 +1,3 @@
-import { openGymRequest } from './opengym.js'
 import { rtspHandler } from './rtsp.js'
 import http from 'node:http'
 import { createReadStream, readdirSync, statSync } from 'node:fs'
@@ -43,7 +42,6 @@ export function createServer(openCamera, inspect) {
       'Content-Security-Policy',
       "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
     )
-    if (req.url === '/api/opengym' || req.url === '/api/workout') return openGymRequest(req, res)
     if (req.url === '/api/rtsp') return receive(req, res)
     if (!['GET', 'HEAD'].includes(req.method))
       return res.writeHead(405, { Allow: 'GET, HEAD' }).end()

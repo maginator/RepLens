@@ -56,7 +56,7 @@ Die Erkennung nutzt vereinfachte 2D-Winkel und Schätzungen. Bei verdeckten Gele
 - `npm test` startet die eingebauten Node-Tests.
 - `server.js` liefert die öffentlichen Dateien mit GET und HEAD aus.
 - `rtsp.js` verarbeitet lokale POST-Anfragen an `/api/rtsp`. `public/rtsp.js` dekodiert die Bilder im Browser.
-- `public/review.js` verwaltet die Abschlussprüfung. `opengym.js` und `workout.js` prüfen und übertragen den Verlauf.
+- `public/review.js` verwaltet die Abschlussprüfung. `server/opengym.js` und `server/workout.js` prüfen und übertragen den Verlauf.
 - `public/app.js` koordiniert Oberfläche, Video und Satzablauf.
 - `public/plans.js`, `public/preferences.js` und `public/calibration.js` verwalten Zuordnung, lokale Einstellungen und Kalibrierung.
 - `public/camera.js` verwaltet die Bildgeometrie.

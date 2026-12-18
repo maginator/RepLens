@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildWorkout } from '../workout.js'
-import { saveWorkout } from '../opengym.js'
+import { buildWorkout } from '../server/workout.js'
+import { saveWorkout } from '../server/opengym.js'
 const start = Date.now() - 400000
 const row = { id: '0292', group: 'a', count: 10, weight: 8, side: 'L', start, end: start + 20000 }
 const session = {

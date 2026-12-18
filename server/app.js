@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import { createAuth } from './auth.js';
+import { createOpenGym } from './opengym.js';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
@@ -75,6 +76,7 @@ export async function buildApp({ config, db, vault, clock = Date.now, log = true
   app.decorate('requireSession', auth.requireSession);
   app.get('/api/health', async () => ({ ok: true }));
   await app.register(auth.authRoutes);
+  await app.register(createOpenGym({ db, vault, config, deps }));
 
   const root = resolve(webRoot);
   const hasWeb = existsSync(root);

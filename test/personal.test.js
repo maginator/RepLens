@@ -17,7 +17,7 @@ import {
   HoldClock,
   largestMotion,
 } from '../shared/calibration.js'
-import { buildWorkout } from '../workout.js'
+import { buildWorkout } from '../server/workout.js'
 
 test('plan matches variants, flags ambiguous names, respects manual decisions and modes', () => {
   const r = {
