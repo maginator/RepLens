@@ -170,3 +170,9 @@ vite.config.ts.timestamp-*
 
 # Brainstorming mockups
 .superpowers/
+
+# Self-host build and data
+data/
+dist/
+test-results/
+playwright-report/
