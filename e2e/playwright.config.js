@@ -38,7 +38,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `npm run build:e2e && rm -rf "${DATA_DIR}" && mkdir -p "${DATA_DIR}" && node server/index.js`,
+      command: `npm run build:e2e && rm -rf "${DATA_DIR}" && mkdir -p "${DATA_DIR}" && node e2e/serve.mjs`,
       cwd: '..',
       env: {
         REPLENS_DATA: DATA_DIR,

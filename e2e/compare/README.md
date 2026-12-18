@@ -3,7 +3,7 @@
 Einmalige Prüfung während der Umstellung, nicht Teil von CI. `compare.mjs` lässt die alte
 Oberfläche (Stand `a50b5ed`, `node server.js` auf Port 4319) und den neuen e2e-Build (Port 4318,
 angemeldet, gespeicherter openGym-Zugang) nebeneinander laufen, beide gegen den Mock-openGym
-auf Port 4397. Die alte App bekommt statt `/pose.js` die geskriptete Pose aus
+auf Port 4397. Der e2e-Build liegt in `dist/e2e` und wird mit `e2e/serve.mjs` gestartet. Die alte App bekommt statt `/pose.js` die geskriptete Pose aus
 `web/src/lib/scripted-pose.js`, damit beide Seiten dieselben Wiederholungen zählen. Für jedes
 Element mit `id` werden Text, `value`, Sichtbarkeit und `disabled` verglichen.
 
@@ -38,9 +38,7 @@ Zeitabhängige Werte werden nur ohne ihre Ziffern verglichen: Uhren, gemessene D
 - 4 zeitabhängige Werte unterschieden sich nur in den Ziffern.
 
 Behobene Abweichungen in der neuen Oberfläche:
-- Abschluss-Dialog:
-  - Zeilen, Texte (`#reviewTotal`, `#destinationText`, `#credentialsText`) und Zustände entstehen wie früher beim Öffnen.
-  - Änderungen gelangen erst beim Schließen oder nach dem Senden in die Sätze. Bericht und Plan hinter dem Dialog aktualisieren sich wie früher erst dann.
+- Abschluss-Dialog: Zeilen, Texte (`#reviewTotal`, `#destinationText`, `#credentialsText`) und Zustände entstehen wie früher beim Öffnen.
 - `#gymSummary` erscheint erst nach dem ersten Öffnen des openGym-Dialogs.
 - Der Satzbericht behält nach „Neues Training“ verborgen seinen letzten Inhalt.
 - Der Satz „Erst „An openGym senden“ speichert dein Training auf dem Server.“ im openGym-Dialog ist wieder da.
@@ -61,4 +59,11 @@ Verbleibende erlaubte Abweichungen, mit Grund:
 - R9: Die Stream-Meldung lautet „RepLens-Server nicht erreichbar.“ ohne „Starte die Node-App erneut.“. Sie kam im Durchlauf nicht vor.
 - Die 403-Meldung „Öffne RepLens direkt über die lokale Adresse …“ entfällt. Sie kam im Durchlauf nicht vor.
 - R10: Die Kopfzeile hat die Links „Einstellungen“ und „Abmelden“ zu den neuen Bildschirmen.
+- R11a: Änderungen im Abschluss-Dialog gehen sofort in die Sätze, wie früher. Bericht und Plan hinter dem offenen Dialog (`#actual`, `#meta`, `#target`, `#routine`) zeigen sie deshalb schon vor dem Schließen. Die alte App zeichnete sie erst beim Schließen neu. Das betrifft 4 Zustände.
 - R10: Der gespeicherte openGym-Zugang bleibt nach dem Senden erhalten. `#destinationText` zeigt deshalb „Ziel · …“ und `#credentialsText` „Zugang wechseln“. Die alte App hatte das Token des Tabs vergessen.
+
+## Neuer Lauf vom 2026-12-18 nach R11a und R11b
+
+Der zweite Lauf mit demselben Aufruf ergab: 134 Zustände verglichen, 0 Abweichungen außerhalb der erlaubten Liste. 32 zeitabhängige Werte unterschieden sich nur in den Ziffern.
+
+Neu erlaubt sind 16 Zeilen nach R11a, alle aus den 4 Zuständen mit offenem Abschluss-Dialog.

@@ -36,8 +36,9 @@ if (!REFERENCE) {
   process.exit(2);
 }
 
-// Allowed deviations (design spec „Erlaubte Abweichungen“ plus the controller rulings R8, R9, R10).
-// Each rule names the ids it covers and, for text, the segments it may add or remove.
+// Allowed deviations (design spec „Erlaubte Abweichungen“ plus the controller rulings R8 to R11).
+// Each rule names the ids it covers and, for text, the segments it may add or remove; states
+// limits a rule to the named states.
 const ALLOWED = [
   {
     reason: 'Fehlermeldung 403 „Öffne RepLens direkt über die lokale Adresse …“',
@@ -90,6 +91,11 @@ const ALLOWED = [
     reason: 'R8: Präferenzen liegen auf dem RepLens-Server statt „in diesem Browser“',
     ids: ['#mapHint', '#personalHow', '(body)'],
     text: /in diesem Browser|auf dem RepLens-Server/,
+  },
+  {
+    reason: 'R11a: Edits im offenen Abschluss-Dialog gehen sofort in die Sätze; Bericht und Plan dahinter zeigen sie schon vor dem Schließen',
+    states: /^Abschluss · (Wdh\. korrigiert|Satz 2 abgewählt|Seite fehlt|bereit)$/,
+    ids: ['#actual', '#meta', '#target', '#routine'],
   },
   {
     reason: 'R9: „RepLens-Server nicht erreichbar.“ statt „… Starte die Node-App erneut.“',
@@ -238,9 +244,10 @@ function diffSegments(a, b) {
 
 const masked = (v) => (typeof v === 'string' ? v.replace(/\d+/g, '#') : v);
 
-function allowed(id, segment) {
+function allowed(state, id, segment) {
   return ALLOWED.find(
     (rule) =>
+      (!rule.states || rule.states.test(state)) &&
       (!rule.ids || rule.ids.includes(id.replace(/\[\d+\]$/, ''))) &&
       (!rule.text || (segment !== undefined && rule.text.test(segment))),
   );
@@ -249,7 +256,7 @@ function allowed(id, segment) {
 const report = { states: 0, deviations: [], allowedDeviations: [], timing: 0 };
 function record(state, id, what, segment) {
   const line = `[${state}] ${id} ${what}`;
-  const rule = allowed(id, segment);
+  const rule = allowed(state, id, segment);
   if (rule) report.allowedDeviations.push(line + `  (erlaubt: ${rule.reason})`);
   else report.deviations.push(line);
 }
@@ -294,7 +301,7 @@ try {
   if (build.status !== 0) throw Error('build:e2e failed');
   start('mock', 'node', ['e2e/mock-opengym.js'], { cwd: ROOT, env: { ...process.env, MOCK_OPENGYM_PORT: String(MOCK_PORT) } });
   start('old', 'node', ['server.js'], { cwd: REFERENCE, env: { ...process.env, PORT: String(OLD_PORT) } });
-  start('new', 'node', ['server/index.js'], {
+  start('new', 'node', ['e2e/serve.mjs'], {
     cwd: ROOT,
     env: {
       ...process.env,

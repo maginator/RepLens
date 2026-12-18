@@ -10,7 +10,7 @@
     "start": "node server/index.js",
     "dev": "vite --config web/vite.config.js",
     "build": "vite build --config web/vite.config.js",
-    "build:e2e": "vite build --config web/vite.config.js --mode e2e",
+    "build:e2e": "vite build --config web/vite.config.js --mode e2e --outDir ../dist/e2e",
     "test": "node --test",
     "e2e": "playwright test --config e2e/playwright.config.js"
   },

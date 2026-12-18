@@ -14,8 +14,7 @@
 <script>
   // Review of the recorded sets and „An openGym senden“, ported from public/review.js. As there,
   // the rows, texts and states are built when the dialog opens and change only through its own
-  // controls. Edits go to the sets when the dialog closes or the training was sent, so the report
-  // and the plan behind the dialog update then, like the old changed() call.
+  // controls. Edits are written into the sets at once, like the old r[key] = … .
   import { onMount, tick, untrack } from 'svelte';
   import { api, ApiError } from '../lib/api.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
@@ -39,8 +38,7 @@
 
   let dialog, rowsBox, credentials;
   let destination = null; // host of the stored openGym server, null without one
-  // One row per set: the set and the values edited here ({ set, include, side, count, weight }).
-  let rows = $state([]);
+  let rows = $state([]); // the sets when the dialog was opened
   let version = $state(0); // the row elements are built anew on each open
   let locked = $state(false); // the training was sent when the rows were built
   let sending = $state(false);
@@ -63,14 +61,14 @@
 
   function problem() {
     const list = checked();
-    const units = new Set(list.map((row) => row.set.unit));
+    const units = new Set(list.map((row) => row.unit));
     return !list.length
       ? 'Wähle mindestens einen Satz aus.'
       : units.size > 1
         ? 'Wähle Sätze mit derselben Gewichtseinheit aus.'
-        : list.some((row) => row.set.slot?.side && row.side == null)
+        : list.some((row) => row.slot?.side && row.side == null)
           ? 'Bitte wähle für den einseitigen Satz links oder rechts.'
-          : list.some((row) => !row.set.slot?.gymId && !defaultId(row.set.id))
+          : list.some((row) => !row.slot?.gymId && !defaultId(row.id))
             ? 'Für eine Übung fehlt die Zuordnung zu openGym.'
             : rowsBox.querySelector(':invalid')
               ? 'Prüfe die markierten Werte.'
@@ -90,7 +88,7 @@
       open = false;
       return;
     }
-    rows = sets.map((set) => ({ set, include: set.include, side: set.side, count: set.count, weight: set.weight }));
+    rows = [...sets];
     locked = workout.sent;
     version++;
     credentials.open = !destination;
@@ -98,14 +96,6 @@
     credentialsText = destination ? 'Zugang wechseln' : 'Zugang eingeben';
     refresh();
     if (!dialog.open) dialog.showModal();
-  }
-
-  // The sets with the values edited here, for the CSV while the dialog is open.
-  const edited = () => rows.map(({ set, include, side, count, weight }) => ({ ...set, include, side, count, weight }));
-
-  // The edited values go to the sets.
-  function apply() {
-    for (const { set, include, side, count, weight } of rows) Object.assign(set, { include, side, count, weight });
   }
 
   $effect(() => {
@@ -122,16 +112,16 @@
     const entries = checked();
     return {
       id: workout.id,
-      name: entries[0].set.planTitle,
-      unit: entries[0].set.unit,
+      name: entries[0].planTitle,
+      unit: entries[0].unit,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      rows: entries.map(({ set: r, side, count, weight }) => ({
+      rows: entries.map((r) => ({
         profile: r.id,
         id: r.slot?.gymId || defaultId(r.id),
         group: JSON.stringify([r.slot?.routineId || '', r.slot?.key || r.id]),
-        count,
-        weight,
-        side: r.slot?.side ? (side === 0 ? 'L' : 'R') : null,
+        count: r.count,
+        weight: r.weight,
+        side: r.slot?.side ? (r.side === 0 ? 'L' : 'R') : null,
         dbLoad: r.slot?.dbLoad,
         routineId: r.slot?.routineId,
         start: r.start,
@@ -175,7 +165,6 @@
       sending = false;
     }
     if (workout.sent) {
-      apply();
       show();
       await tick();
       status = result.duplicate
@@ -199,10 +188,7 @@
   aria-labelledby="reviewHeading"
   bind:this={dialog}
   oncancel={(e) => sending && e.preventDefault()}
-  onclose={() => {
-    apply();
-    open = false;
-  }}
+  onclose={() => (open = false)}
 >
   <div class="row">
     <h2 id="reviewHeading">Training abschließen</h2>
@@ -214,17 +200,16 @@
   </p>
   <div id="setRows" bind:this={rowsBox}>
     {#key version}
-      {#each rows as row, i (i)}
-        {@const r = row.set}
+      {#each rows as r, i (i)}
         {@const timed = isTimed(r.id)}
-        <div class="setLine" class:skip={!row.include} class:hasSide={!!r.slot?.side}>
+        <div class="setLine" class:skip={!r.include} class:hasSide={!!r.slot?.side}>
           <label
             ><input
               type="checkbox"
-              checked={row.include}
+              checked={r.include}
               disabled={locked || sending}
               onchange={(e) => {
-                row.include = e.currentTarget.checked;
+                r.include = e.currentTarget.checked;
                 refresh();
               }}
             /><span
@@ -236,11 +221,11 @@
           {#if r.slot?.side}
             <select
               aria-label={'Seite für Satz ' + (i + 1)}
-              value={row.side == null ? '' : String(row.side)}
+              value={r.side == null ? '' : String(r.side)}
               disabled={locked || sending}
               onchange={(e) => {
                 const value = e.currentTarget.value;
-                row.side = value === '' ? null : Number(value);
+                r.side = value === '' ? null : Number(value);
                 refresh();
               }}
             >
@@ -256,9 +241,9 @@
               max={timed ? 21600 : 1000}
               step={timed ? '0.1' : '1'}
               required
-              defaultValue={row.count ?? ''}
-              disabled={locked || sending || !row.include}
-              oninput={(e) => setField(row, 'count', e.currentTarget)}
+              defaultValue={r.count ?? ''}
+              disabled={locked || sending || !r.include}
+              oninput={(e) => setField(r, 'count', e.currentTarget)}
             /></label
           ><label
             >{r.unit + (r.slot?.dbLoad === 'each' ? ' je Hantel' : r.slot?.dbLoad === 'total' ? ' gesamt' : '')}<input
@@ -267,9 +252,9 @@
               max={r.unit === 'lb' ? 4409 : 2000}
               step="any"
               required
-              defaultValue={row.weight ?? ''}
-              disabled={locked || sending || !row.include}
-              oninput={(e) => setField(row, 'weight', e.currentTarget)}
+              defaultValue={r.weight ?? ''}
+              disabled={locked || sending || !r.include}
+              oninput={(e) => setField(r, 'weight', e.currentTarget)}
             /></label
           >
         </div>
@@ -277,7 +262,7 @@
     {/key}
   </div>
   <div class="row summary">
-    <strong id="reviewTotal">{total}</strong><button id="saveCsv" disabled={sending} onclick={() => downloadCsv(edited())}
+    <strong id="reviewTotal">{total}</strong><button id="saveCsv" disabled={sending} onclick={() => downloadCsv(sets)}
       >Alle Sätze als CSV</button
     >
   </div>

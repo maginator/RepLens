@@ -11,10 +11,9 @@ if ! command -v node >/dev/null; then
   print "Bitte Node.js ab Version 24 installieren."
   exit 1
 fi
-if [[ ! -d dist/web ]]; then
-  [[ -d node_modules ]] || npm install
-  npm run build
-fi
+[[ -d node_modules ]] || npm install
+# Always build, so a stale build after an update is never served.
+npm run build
 export REPLENS_HOST=127.0.0.1 REPLENS_DATA=./data
 url="http://127.0.0.1:${REPLENS_PORT:-4318}"
 node server/index.js &

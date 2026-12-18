@@ -76,6 +76,20 @@ test('review edits, csv and send to mock opengym', async ({ page, request }) => 
   await rows.nth(0).getByLabel('Wdh.').fill('7');
   await expect(page.locator('#sendWorkout')).toBeEnabled();
 
+  // Edits survive leaving through the dialog's own link to the settings.
+  await page.locator('#credentialsText').click();
+  await dialog.getByRole('link', { name: 'Einstellungen' }).click();
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await expect(page.locator('#setCount')).toHaveText('2');
+  await page.locator('#reviewOpen').click();
+  await expect(dialog).toBeVisible();
+  await expect(rows.nth(0).getByLabel('Wdh.')).toHaveValue('7');
+  await expect(rows.nth(0).getByLabel('kg')).toHaveValue('12.5');
+  await expect(rows.nth(1).getByRole('checkbox')).not.toBeChecked();
+  await expect(page.locator('#reviewTotal')).toHaveText('1 / 2 ausgewählt');
+  await expect(page.locator('#sendWorkout')).toBeEnabled();
+
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Alle Sätze als CSV' }).click();
   const file = await download;
