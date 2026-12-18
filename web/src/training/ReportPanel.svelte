@@ -14,13 +14,15 @@
   } = $props();
 
   const current = $derived(shown ? sets[selected] : null);
-  const view = $derived(current ? reportView(current) : null);
+  // While the report is hidden (after „Neues Training“) it keeps its last content, as before.
+  let last = null;
+  const view = $derived.by(() => (current ? (last = reportView(current)) : last));
   let actual = $state(null);
   let actualInput;
 
   // The correction field shows the stored total whenever the set or its total changes.
   $effect(() => {
-    actual = current?.count ?? null;
+    if (current) actual = current.count ?? null;
   });
 
   function correct() {

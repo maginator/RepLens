@@ -25,8 +25,6 @@
     holdCue,
     loadLabel,
     personalTexts,
-    csvRows,
-    csvText,
   } from '../../../shared/texts.js';
   import CameraPanel from './CameraPanel.svelte';
   import CameraDialog from './CameraDialog.svelte';
@@ -35,10 +33,11 @@
   import SetPanel from './SetPanel.svelte';
   import ReportPanel from './ReportPanel.svelte';
   import PersonalDialog from './PersonalDialog.svelte';
+  import { downloadCsv } from './ReviewDialog.svelte';
 
   // header(nav, tools): the app header with the training links and buttons.
   // sets: recorded sets of this training ($state array of the app, kept across sign-ins).
-  // finished: the training was sent (Task 10); onReviewOpen opens the review dialog.
+  // finished: the training was sent; onReviewOpen opens the review dialog.
   let { header, sets, finished = false, onReviewOpen = () => {} } = $props();
 
   const flow = new SetFlow(); // set in progress: mode, exercise, timing, side
@@ -753,12 +752,14 @@
     row.include = row.count > 0;
   }
 
-  function exportCsv() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csvText(csvRows(sets))], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'RepLens-' + new Date().toISOString().slice(0, 10) + '.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  // „Neues Training“ in the review dialog: the sets are gone, the screen starts over.
+  export function reset() {
+    flow.lastEnd = null;
+    reportShown = false;
+    selectedSet = 0;
+    shownLoad = '';
+    exerciseChanged();
+    document.getElementById('training')?.scrollIntoView();
   }
 
   function start() {
@@ -1086,7 +1087,7 @@
   correctDisabled={view.correctDisabled}
   reviewDisabled={view.reviewDisabled}
   onCorrect={correct}
-  onExport={exportCsv}
+  onExport={() => downloadCsv(sets)}
   {onReviewOpen}
 />
 <PlanPanel
@@ -1128,7 +1129,7 @@
     <li>
       Unter „Bewegungsprofil · Kalibrieren“ kannst du drei Wiederholungen vormachen oder die
       Zielposition drei Sekunden halten. „Übernehmen“ speichert deine persönlichen Werte für
-      diese Übung und Seitenwahl in diesem Browser.
+      diese Übung und Seitenwahl auf dem RepLens-Server.
     </li>
     <li>
       „Satz starten“ drücken, in Position gehen und die Startposition kurz halten. Mit „Satz

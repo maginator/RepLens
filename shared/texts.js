@@ -143,7 +143,7 @@ export function personalTexts({ id, e, choice, result, saved, connected }) {
             sec(saved.tempo)
         : ''),
     personalHow: result
-      ? 'Übernehmen speichert die Schwellen für diese Übung und Seitenwahl in diesem Browser. Die Messung zählt nicht als Satz.'
+      ? 'Übernehmen speichert die Schwellen für diese Übung und Seitenwahl auf dem RepLens-Server. Die Messung zählt nicht als Satz.'
       : e.guide +
         ' ' +
         (timed

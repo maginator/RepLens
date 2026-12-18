@@ -25,6 +25,7 @@
   let fetching = $state(false);
   let revision = $state(0); // plan.imported is not reactive; bumped after each fetch
 
+  let previewed = $state(false); // the summary appears once the dialog was opened
   const preview = $derived.by(() => {
     revision;
     const candidate = plan.imported?.routines[selected];
@@ -34,7 +35,10 @@
 
   $effect(() => {
     if (open && !dialog.open) {
-      untrack(() => revision++); // mappings may have changed since the last preview
+      untrack(() => {
+        revision++; // mappings may have changed since the last preview
+        previewed = true;
+      });
       dialog.showModal();
     } else if (!open && dialog.open) dialog.close();
   });
@@ -87,6 +91,7 @@
   <p class="small" id="gymSettings">
     Serveradresse und API-Token trägst du in RepLens unter <a href="#/einstellungen">Einstellungen</a> ein.
   </p>
+  <p class="small">Erst „An openGym senden“ speichert dein Training auf dem Server.</p>
   <button id="gymFetch" disabled={fetching} onclick={fetchRoutines}>Routinen abrufen</button>
   <p id="gymStatus" role="status">{status}</p>
   <label
@@ -97,10 +102,10 @@
       {/each}
     </select></label
   >
-  <p id="gymSummary" class="small">{preview.summary}</p>
+  <p id="gymSummary" class="small">{previewed ? preview.summary : ''}</p>
   <p class="small" id="mapHint" hidden={!preview.mapHint}>
     Im Plan unter dem Kamerabild kannst du Profile auswählen und ändern. Deine Zuordnung bleibt
-    in diesem Browser gespeichert.
+    auf dem RepLens-Server gespeichert.
   </p>
   <button id="gymApply" class="primary" disabled={fetching || preview.empty} onclick={apply}>Plan übernehmen</button>
 </dialog>

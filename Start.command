@@ -8,7 +8,25 @@ if ! command -v node >/dev/null; then
   fi
 fi
 if ! command -v node >/dev/null; then
-  print "Bitte Node.js ab Version 20 installieren."
+  print "Bitte Node.js ab Version 24 installieren."
   exit 1
 fi
-exec node server.js --open
+if [[ ! -d dist/web ]]; then
+  [[ -d node_modules ]] || npm install
+  npm run build
+fi
+export REPLENS_HOST=127.0.0.1 REPLENS_DATA=./data
+url="http://127.0.0.1:${REPLENS_PORT:-4318}"
+node server/index.js &
+server=$!
+trap 'kill $server 2>/dev/null' INT TERM
+# Open the browser once the server answers; stop waiting if it ended with an error.
+for i in {1..50}; do
+  kill -0 $server 2>/dev/null || break
+  if curl -fs "$url/api/health" >/dev/null; then
+    open "$url" || print "Bitte $url im Browser öffnen."
+    break
+  fi
+  sleep 0.2
+done
+wait $server

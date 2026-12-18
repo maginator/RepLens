@@ -8,15 +8,28 @@
   import Login from './screens/Login.svelte';
   import Settings from './screens/Settings.svelte';
   import TrainingView from './training/TrainingView.svelte';
+  import ReviewDialog from './training/ReviewDialog.svelte';
 
   // Recorded sets stay here, so they survive the training screen while a sign-in is renewed.
   const sets = $state([]);
+  // The training for openGym: its ID stays the same in this tab until „Neues Training“.
+  const workout = $state({ id: 'replens-' + crypto.randomUUID(), sent: false });
+  let reviewOpen = $state(false);
+  let training = $state(); // the mounted TrainingView
+
+  // When the session ends on the training screen, the screen stays and the login opens as a
+  // dialog above it. kept: the training screen was shown with a valid session.
+  let kept = $state(false);
+  $effect(() => {
+    if (route.name !== 'training') kept = false;
+    else if (session.authenticated) kept = preferences === 'ready';
+  });
 
   // After sign-in, preferences come from the server before the training screen reads them.
   let preferences = $state('idle'); // idle | loading | ready
   $effect(() => {
     if (!session.authenticated) {
-      preferences = 'idle';
+      if (!kept) preferences = 'idle';
       return;
     }
     if (preferences !== 'idle') return;
@@ -33,7 +46,9 @@
       : session.setup
         ? 'setup'
         : !session.authenticated
-          ? 'login'
+          ? kept && route.name === 'training'
+            ? 'training'
+            : 'login'
           : route.name === 'settings'
             ? 'settings'
             : preferences === 'ready'
@@ -41,7 +56,13 @@
               : 'loading',
   );
 
+  const relogin = $derived(view === 'training' && !session.authenticated);
+  $effect(() => {
+    if (view !== 'training') reviewOpen = false;
+  });
+
   async function logout() {
+    kept = false;
     try {
       await api('POST', '/api/logout');
     } catch {
@@ -75,7 +96,19 @@
 <main>
   <InsecureBanner />
   {#if view === 'training'}
-    <TrainingView {header} {sets} />
+    <TrainingView
+      bind:this={training}
+      {header}
+      {sets}
+      finished={workout.sent}
+      onReviewOpen={() => (reviewOpen = true)}
+    />
+    <ReviewDialog bind:open={reviewOpen} {sets} {workout} onNew={() => training?.reset()} />
+    {#if relogin}
+      <dialog id="relogin" aria-label="Anmelden" oncancel={(e) => e.preventDefault()} {@attach (d) => d.showModal()}>
+        <Login />
+      </dialog>
+    {/if}
   {:else}
     {@render header()}
     {#if view === 'loading'}
