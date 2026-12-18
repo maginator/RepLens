@@ -54,12 +54,12 @@ function originGuard(config) {
   };
 }
 
-export async function buildApp({ config, db, vault, clock = Date.now, log = true, webRoot = 'dist/web', deps = {} }) {
+export async function buildApp({ config, db, vault, clock = Date.now, log = true, webRoot = 'dist/web', deps = {}, https = null }) {
   // REPLENS_TRUST_PROXY trusts exactly one hop, the reverse proxy in front of RepLens.
   // request.ip is then the address that proxy appended, which a client cannot forge.
   const trustProxy = config.trustProxy ? (_address, hop) => hop === 0 : false;
   // maxParamLength: a 512-character preference key can be several times longer URL-encoded.
-  const app = Fastify({ logger: log, trustProxy, forceCloseConnections: true, routerOptions: { maxParamLength: 4096 } });
+  const app = Fastify({ logger: log, trustProxy, ...(https ? { https } : {}), forceCloseConnections: true, routerOptions: { maxParamLength: 4096 } });
 
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(SECURITY_HEADERS);

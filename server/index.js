@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.js';
@@ -5,6 +6,19 @@ import { openDatabase } from './db.js';
 import { createVault, loadSecretKey } from './vault.js';
 import { buildApp } from './app.js';
 import { prepareSetupCode } from './auth.js';
+import { ensureSelfSigned } from './tls.js';
+
+async function loadHttps(config) {
+  if (config.tls.mode === 'off') return null;
+  const files =
+    config.tls.mode === 'file'
+      ? { cert: config.tls.cert, key: config.tls.key }
+      : await ensureSelfSigned({
+          dir: join(config.dataDir, 'tls'),
+          hosts: config.tls.hosts.length ? config.tls.hosts : ['localhost'],
+        });
+  return { cert: readFileSync(files.cert), key: readFileSync(files.key) };
+}
 
 // Starts RepLens. webRoot: the built interface, dist/web unless a caller (e2e/serve.mjs) names
 // another build.
@@ -16,7 +30,7 @@ export async function main({ webRoot = fileURLToPath(new URL('../dist/web', impo
     config = loadConfig();
     db = openDatabase(join(config.dataDir, 'replens.db'));
     const vault = createVault(loadSecretKey({ env: config.secretKey, dataDir: config.dataDir }));
-    app = await buildApp({ config, db, vault, webRoot });
+    app = await buildApp({ config, db, vault, webRoot, https: await loadHttps(config) });
   } catch (error) {
     console.error(error.message);
     process.exit(1);
