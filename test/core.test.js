@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, exercises, isTimed } from '../public/exercises.js'
-import { Counter, angle } from '../public/motion.js'
+import { plan, exercises, isTimed } from '../shared/exercises.js'
+import { Counter, angle } from '../shared/motion.js'
 test('8 plan exercises, 20 profiles', () => {
   assert.equal(Object.keys(plan).length, 8)
   assert.equal(Object.keys(exercises).length, 20)

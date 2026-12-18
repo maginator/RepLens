@@ -1,6 +1,6 @@
 import { $, put } from './ui.js'
-import { exercises, isTimed } from './exercises.js'
-import { defaultId } from './plans.js'
+import { exercises, isTimed } from '../shared/exercises.js'
+import { defaultId } from '../shared/plans.js'
 
 const dialog = $('review')
 const offline = location.protocol === 'file:'

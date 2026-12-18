@@ -6,8 +6,8 @@ import {
   slotResult,
   progressText,
   routineSummary,
-} from '../public/planstate.js'
-import { initialPlan } from '../public/plans.js'
+} from '../shared/planstate.js'
+import { initialPlan } from '../shared/plans.js'
 
 const routine = {
   id: 'r1',

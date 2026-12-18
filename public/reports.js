@@ -1,5 +1,5 @@
 import { $, put, sec, deg } from './ui.js'
-import { exercises, angleName, isTimed } from './exercises.js'
+import { exercises, angleName, isTimed } from '../shared/exercises.js'
 const avg = (list, key) => list.reduce((s, v) => s + v[key], 0) / list.length
 function renderReport(sets, time) {
   const r = sets[Number($('sets').value)],

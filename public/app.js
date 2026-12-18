@@ -4,20 +4,21 @@ import { loadPose } from './pose.js'
 import { renderReport } from './reports.js'
 import { $, put, num, sec, deg } from './ui.js'
 import { visible, drawOverlay, drawGraph } from './drawing.js'
-import { frameGeometry, requestPortrait } from './camera.js'
-import { angle, quality } from './motion.js'
-import { Lesson, validHold, tilt, jointSample } from './calibration.js'
+import { frameGeometry, requestPortrait } from '../shared/camera.js'
+import { angle, quality } from '../shared/motion.js'
+import { Lesson, validHold, tilt, jointSample } from '../shared/calibration.js'
 import {
   mappingPicker,
   resolveRoutine,
   changeMapping,
   personalSettings,
   serverScope,
-} from './preferences.js'
-import { exercises, plank, torso, isTimed } from './exercises.js'
-import { initialPlan, scheduled } from './plans.js'
-import { SetFlow, exerciseFor, pickSide } from './setflow.js'
-import { PlanState, slotResult, progressText, routineSummary } from './planstate.js'
+  setPreferenceStore,
+} from '../shared/preferences.js'
+import { exercises, plank, torso, isTimed } from '../shared/exercises.js'
+import { initialPlan, scheduled } from '../shared/plans.js'
+import { SetFlow, exerciseFor, pickSide } from '../shared/setflow.js'
+import { PlanState, slotResult, progressText, routineSummary } from '../shared/planstate.js'
 import {
   time,
   exerciseTexts,
@@ -29,7 +30,20 @@ import {
   personalTexts,
   csvRows,
   csvText,
-} from './texts.js'
+} from '../shared/texts.js'
+
+// The browser keeps preferences in localStorage until the server takes over.
+setPreferenceStore({
+  get: (key) => {
+    const stored = localStorage.getItem(key)
+    return stored === null ? null : JSON.parse(stored)
+  },
+  set: (key, value) => {
+    if (value == null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+    return true
+  },
+})
 
 // Page state. Each object is owned by this module; the review dialog shares sets.
 const flow = new SetFlow() // set in progress: mode, exercise, timing, side

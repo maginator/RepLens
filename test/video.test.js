@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frameGeometry, requestPortrait } from '../public/camera.js'
+import { frameGeometry, requestPortrait } from '../shared/camera.js'
 import { readFileSync } from 'node:fs'
 test('The default keeps all edges of every camera format', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')

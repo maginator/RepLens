@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlans } from '../opengym.js'
-import { planFromRoutine, scheduled } from '../public/plans.js'
+import { planFromRoutine, scheduled } from '../shared/plans.js'
 const token = 'ogt_' + 'x'.repeat(43)
 const state = {
   unit: 'kg',

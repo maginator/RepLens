@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SetFlow, exerciseFor, pickSide, busyModes } from '../public/setflow.js'
-import { exercises } from '../public/exercises.js'
+import { SetFlow, exerciseFor, pickSide, busyModes } from '../shared/setflow.js'
+import { exercises } from '../shared/exercises.js'
 
 // Landmarks with the curl joints (11, 13, 15 left, +1 right) at the given visibility.
 function pose(left, right) {

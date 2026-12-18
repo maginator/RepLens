@@ -6,6 +6,7 @@ import { extname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 const root = fileURLToPath(new URL('./public/', import.meta.url))
+const sharedRoot = fileURLToPath(new URL('./shared/', import.meta.url))
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -23,6 +24,10 @@ function assets() {
         map.set('/' + sub + entry.name, join(root, sub, entry.name))
       }
     }
+  }
+  for (const entry of readdirSync(sharedRoot, { withFileTypes: true })) {
+    if (entry.isFile() && extname(entry.name) === '.js')
+      map.set('/shared/' + entry.name, join(sharedRoot, entry.name))
   }
   map.set('/', map.get('/index.html'))
   return map

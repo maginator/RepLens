@@ -1,5 +1,5 @@
-import { exercises, isTimed } from './public/exercises.js'
-import { profiles, eligibleExercise } from './public/plans.js'
+import { exercises, isTimed } from './shared/exercises.js'
+import { profiles, eligibleExercise } from './shared/plans.js'
 import { isDeepStrictEqual } from 'node:util'
 export function fail(status) {
   throw Object.assign(Error(), { status })

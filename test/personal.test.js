@@ -1,9 +1,14 @@
-import { changeMapping, resolveRoutine, personalSettings } from '../public/preferences.js'
+import {
+  changeMapping,
+  resolveRoutine,
+  personalSettings,
+  setPreferenceStore,
+} from '../shared/preferences.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { planFromRoutine } from '../public/plans.js'
-import { exercises } from '../public/exercises.js'
-import { Counter } from '../public/motion.js'
+import { planFromRoutine } from '../shared/plans.js'
+import { exercises } from '../shared/exercises.js'
+import { Counter } from '../shared/motion.js'
 import {
   Lesson,
   validHold,
@@ -11,7 +16,7 @@ import {
   isPersonal,
   HoldClock,
   largestMotion,
-} from '../public/calibration.js'
+} from '../shared/calibration.js'
 import { buildWorkout } from '../workout.js'
 
 test('plan matches variants, flags ambiguous names, respects manual decisions and modes', () => {
@@ -165,13 +170,9 @@ test('dominant visible joint excludes sporadic estimates', () => {
 })
 test('preferences isolate exercises, profiles, server and side', () => {
   const memory = new Map()
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (key) => memory.get(key) ?? null,
-      setItem: (key, v) => memory.set(key, v),
-      removeItem: (key) => memory.delete(key),
-    },
+  setPreferenceStore({
+    get: (k) => memory.get(k) ?? null,
+    set: (k, v) => (v == null ? memory.delete(k) : memory.set(k, v), true),
   })
   const item = { gymId: 'myExercise', timed: false }
   const r = { id: 'a', ex: [{ id: item.gymId, reps: 10, sets: 2 }] }
@@ -188,20 +189,15 @@ test('preferences isolate exercises, profiles, server and side', () => {
   changeMapping(data.scope, item, null)
   assert.equal(resolveRoutine(data, r)[0].profile, null)
 })
-test('settings saved under the previous name move to the RepLens key', () => {
+test('preferences use the injected store', () => {
   const memory = new Map()
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {
-      getItem: (key) => memory.get(key) ?? null,
-      setItem: (key, v) => memory.set(key, v),
-      removeItem: (key) => memory.delete(key),
-    },
+  setPreferenceStore({
+    get: (k) => memory.get(k) ?? null,
+    set: (k, v) => (v == null ? memory.delete(k) : memory.set(k, v), true),
   })
-  const parts = JSON.stringify(['mapping', 'legacy', 'oldExercise', false])
-  memory.set('satzwerk.1.' + parts, JSON.stringify('curl'))
-  const r = { id: 'a', ex: [{ id: 'oldExercise', reps: 10, sets: 2 }] }
-  assert.equal(resolveRoutine({ scope: 'legacy', unit: 'kg' }, r)[0].profile, 'curl')
-  assert.equal(memory.get('replens.1.' + parts), JSON.stringify('curl'))
-  assert.equal(memory.has('satzwerk.1.' + parts), false)
+  const item = { gymId: 'x1', timed: false }
+  assert.equal(changeMapping('s', item, 'curl'), true)
+  assert.equal(memory.get('replens.1.' + JSON.stringify(['mapping', 's', 'x1', false])), 'curl')
+  changeMapping('s', item, null)
+  assert.equal(memory.size, 0)
 })

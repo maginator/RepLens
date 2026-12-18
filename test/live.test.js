@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { initialPlan, planFromRoutine, defaultId } from '../public/plans.js'
-import { exercises } from '../public/exercises.js'
+import { initialPlan, planFromRoutine, defaultId } from '../shared/plans.js'
+import { exercises } from '../shared/exercises.js'
 test('live view has no simulator and includes review', () => {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')
   assert.equal(/id="(demo|illustration)"/.test(html), false)

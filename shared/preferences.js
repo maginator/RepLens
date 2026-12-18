@@ -10,21 +10,22 @@ export async function serverScope(base) {
   )
   return [...new Uint8Array(bytes)].slice(0, 12).join('-')
 }
+export const PREF_PREFIX = 'replens.1.'
+export const LEGACY_PREFIX = 'satzwerk.1.'
+// Where values persist is up to the host: browser storage, the server API, or memory.
+const memory = new Map()
+let store = {
+  get: (key) => memory.get(key) ?? null,
+  set: (key, value) => (value == null ? memory.delete(key) : memory.set(key, value), true),
+}
+export function setPreferenceStore(next) {
+  store = next
+}
 const sessionValues = new Map()
-const prefix = 'replens.1.'
-// Versions before the rename stored the same values under this prefix.
-// They move to the new key on first read, so mappings and calibrations survive.
-const legacy = (key) => 'satzwerk.1.' + key.slice(prefix.length)
 function readSetting(key) {
   if (sessionValues.has(key)) return sessionValues.get(key)
   try {
-    const stored = localStorage.getItem(key)
-    if (stored !== null) return JSON.parse(stored)
-    const old = localStorage.getItem(legacy(key))
-    if (old === null) return null
-    localStorage.setItem(key, old)
-    localStorage.removeItem(legacy(key))
-    return JSON.parse(old)
+    return store.get(key) ?? null
   } catch {
     return null
   }
@@ -32,15 +33,12 @@ function readSetting(key) {
 function saveSetting(key, value) {
   sessionValues.set(key, value)
   try {
-    localStorage.removeItem(legacy(key))
-    if (value == null) localStorage.removeItem(key)
-    else localStorage.setItem(key, JSON.stringify(value))
-    return true
+    return store.set(key, value)
   } catch {
     return false
   }
 }
-const prefKey = (...parts) => prefix + JSON.stringify(parts)
+const prefKey = (...parts) => PREF_PREFIX + JSON.stringify(parts)
 const mapKey = (scope, id, timed) => prefKey('mapping', scope, id, timed)
 export function resolveRoutine(data, routine) {
   return planFromRoutine(routine, data.unit, (id, timed) =>

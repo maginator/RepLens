@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { exercises, isTimed } from '../public/exercises.js'
+import { exercises, isTimed } from '../shared/exercises.js'
 import {
   time,
   limitsText,
@@ -13,7 +13,7 @@ import {
   personalTexts,
   csvRows,
   csvText,
-} from '../public/texts.js'
+} from '../shared/texts.js'
 
 test('time shows minutes and seconds', () => {
   assert.equal(time(0), '00:00')

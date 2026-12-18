@@ -1,5 +1,5 @@
 // Display texts built from exercise profiles and set state. No DOM access.
-import { num, sec, deg } from './ui.js'
+import { num, sec, deg } from './format.js'
 import { exercises, angleName, plank, torso, isTimed } from './exercises.js'
 
 export function time(t) {
