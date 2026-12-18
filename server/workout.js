@@ -8,6 +8,7 @@ const check = (ok) => {
   if (!ok) fail(422)
 }
 const empty = (timed) => ({ w: 0, [timed ? 'sec' : 'r']: 0, done: false })
+const timeZones = new Set(Intl.supportedValuesOf('timeZone'))
 
 export function buildWorkout(session, routines = []) {
   const { id, rows, name, unit } = session || {}
@@ -109,19 +110,27 @@ export function buildWorkout(session, routines = []) {
     if (!timed) vol += row.weight * row.count * (both ? 2 : 1)
   }
   check(groups.size <= 40 && end - start <= 86400000)
+  const zone = timeZones.has(session?.tz) ? session.tz : null
   const date = new Date(start)
-  const d = [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-')
+  const d = zone
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(start)
+    : [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0'),
+      ].join('-')
   return {
     id,
     d,
     start,
     end,
     name: name.trim(),
-    tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    tz: zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     routineIds: [...routineIds],
     routineId: [...routineIds][0] || null,
     bw: null,

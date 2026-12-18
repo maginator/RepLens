@@ -82,3 +82,21 @@ test('conflict re-reads history and a lost response never doubles a saved workou
   assert.equal(writes, 2)
   assert.equal(history.length, 3)
 })
+test('workout date follows the browser time zone', () => {
+  const t = Date.UTC(2026, 11, 17, 23, 30)
+  const build = (tz) =>
+    buildWorkout({
+      ...session,
+      tz,
+      rows: [
+        { ...row, id: '3544', group: 'b', side: null, count: 24.6, weight: 0, start: t, end: t + 20000 },
+      ],
+    })
+  const berlin = build('Europe/Berlin')
+  assert.equal(berlin.d, '2026-12-18')
+  assert.equal(berlin.tz, 'Europe/Berlin')
+  const newYork = build('America/New_York')
+  assert.equal(newYork.d, '2026-12-17')
+  assert.equal(newYork.tz, 'America/New_York')
+  assert.equal(build('Mars/Base').tz, Intl.DateTimeFormat().resolvedOptions().timeZone)
+})
