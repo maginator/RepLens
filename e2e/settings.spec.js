@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { PASSWORD } from './auth.js';
 
 const CODE = 'TEST-2345';
 const TOKEN = 'ogt_' + 'a'.repeat(43);
@@ -129,7 +130,8 @@ test('password change keeps this session', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
   const section = page.locator('section', { has: page.getByRole('heading', { name: 'Konto' }) });
-  const next = 'second-password-2';
+  // Ends with the password the shared sign-in helper uses, so training.spec.js can run after this file.
+  const next = PASSWORD;
 
   await section.getByLabel('Aktuelles Passwort').fill('not-the-password');
   await section.getByLabel('Neues Passwort').fill(next);

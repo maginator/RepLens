@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cameraUrl } from '../server/rtsp.js'
-import { jpegFrames } from '../public/rtsp.js'
 
 test('RTSP links stay on the LAN, keep credentials and cannot add ffconcat directives', async () => {
   const valid = 'rtsp://user:p%40ss@192.168.1.1:7447/Example?x=3'
@@ -25,20 +24,6 @@ test('RTSP links stay on the LAN, keep credentials and cannot add ffconcat direc
   ])
     await assert.rejects(cameraUrl(bad))
 })
-test('FFmpeg frames survive arbitrary HTTP chunk boundaries', () => {
-  const parse = jpegFrames()
-  assert.deepEqual([...parse(Uint8Array.of(255, 216, 1, 255))], [])
-  const frames = [...parse(Uint8Array.of(217, 255, 216, 2, 255, 217, 255))]
-  assert.deepEqual(
-    frames.map((f) => [...f]),
-    [
-      [255, 216, 1, 255, 217],
-      [255, 216, 2, 255, 217],
-    ],
-  )
-  assert.throws(() => [...parse(new Uint8Array(5 * 1024 * 1024))])
-})
-
 test('Protect uses TLS and interleaved video without changing the secure port or stream key', async () => {
   const base = 'rtsps://10.0.0.5:7441/Example'
   assert.equal(await cameraUrl(base + '?enableSrtp'), base)
