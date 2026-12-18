@@ -1,5 +1,5 @@
 <script>
-  import { api, ApiError } from '../lib/api.js';
+  import { api, ApiError, ORIGIN_MESSAGE } from '../lib/api.js';
   import { refreshSession } from '../lib/session.svelte.js';
 
   let password = $state('');
@@ -9,6 +9,7 @@
   const MESSAGES = {
     'wrong-password': 'Das Passwort stimmt nicht.',
     'too-many-attempts': 'Zu viele Versuche. Bitte eine Minute warten.',
+    origin: ORIGIN_MESSAGE,
   };
 
   async function submit(event) {

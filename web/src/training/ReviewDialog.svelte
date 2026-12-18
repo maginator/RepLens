@@ -17,6 +17,7 @@
   // controls. Edits are written into the sets at once, like the old r[key] = … .
   import { onMount, tick, untrack } from 'svelte';
   import { api, ApiError } from '../lib/api.js';
+  import { uuid } from '../lib/uuid.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
   import { defaultId } from '../../../shared/plans.js';
 
@@ -176,7 +177,7 @@
   function startNew() {
     if (!workout.sent && !confirm('Neues Training starten? Alle bisherigen Sätze werden aus diesem Tab entfernt.')) return;
     workout.sent = false;
-    workout.id = 'replens-' + crypto.randomUUID();
+    workout.id = 'replens-' + uuid();
     sets.length = 0;
     onNew();
     open = false;

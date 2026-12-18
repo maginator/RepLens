@@ -1,5 +1,5 @@
 <script>
-  import { api, ApiError } from '../lib/api.js';
+  import { api, ApiError, ORIGIN_MESSAGE } from '../lib/api.js';
   import { refreshSession } from '../lib/session.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
 
@@ -13,6 +13,7 @@
     'weak-password': 'Das Passwort braucht mindestens 10 Zeichen.',
     'too-many-attempts': 'Zu viele Versuche. Bitte eine Minute warten.',
     'already-set-up': 'RepLens ist bereits eingerichtet.',
+    origin: ORIGIN_MESSAGE,
   };
 
   async function submit(event) {

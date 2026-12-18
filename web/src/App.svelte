@@ -3,6 +3,7 @@
   import { route, navigate } from './lib/router.svelte.js';
   import { api } from './lib/api.js';
   import { installServerPreferences } from './lib/preference-store.js';
+  import { uuid } from './lib/uuid.js';
   import InsecureBanner from './components/InsecureBanner.svelte';
   import Setup from './screens/Setup.svelte';
   import Login from './screens/Login.svelte';
@@ -13,7 +14,7 @@
   // Recorded sets stay here, so they survive the training screen while a sign-in is renewed.
   const sets = $state([]);
   // The training for openGym: its ID stays the same in this tab until „Neues Training“.
-  const workout = $state({ id: 'replens-' + crypto.randomUUID(), sent: false });
+  const workout = $state({ id: 'replens-' + uuid(), sent: false });
   let reviewOpen = $state(false);
   let training = $state(); // the mounted TrainingView
 

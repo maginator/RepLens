@@ -10,6 +10,10 @@ export class ApiError extends Error {
   }
 }
 
+// The server answers 403 { error: 'origin' } when the browser's Origin does not match its address.
+export const ORIGIN_MESSAGE =
+  'Der Server hat die Anfrage abgelehnt, weil die Adresse nicht passt. Läuft RepLens hinter einem Reverse Proxy, setze REPLENS_TRUST_PROXY=true oder REPLENS_PUBLIC_URL. Details stehen im Log des Containers.';
+
 // Every non-GET call sends a JSON body (the server rejects anything else).
 export async function api(method, path, body) {
   const init = { method, credentials: 'same-origin', headers: {} };
