@@ -106,6 +106,7 @@ export async function streamCamera({
   const res = reply.raw
   const headers = reply.getHeaders()
   reply.hijack()
+  res.on('error', () => {})
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
   res.setHeader('Cache-Control', 'no-store')
   const fail = (status) => {
@@ -173,7 +174,12 @@ export async function streamCamera({
   res.setHeader('Content-Type', 'application/octet-stream')
   // The single place that sees every chunk; a recorder attaches here later.
   child.stdout.on('data', (chunk) => {
+    if (res.writableEnded || res.destroyed) return
     reset(timeouts.between)
-    res.write(chunk)
+    if (!res.write(chunk)) {
+      // Backpressure: a paused decoder stops resetting the timer, so a stalled client still ends in 504.
+      child.stdout.pause()
+      res.once('drain', () => child.stdout.resume())
+    }
   })
 }

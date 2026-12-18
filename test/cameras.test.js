@@ -259,3 +259,53 @@ test('an unreadable secret lists the camera and answers 409 on use', async (t) =
   assert.deepEqual(link.json(), { error: 'secret-unreadable' });
   assert.equal((await stream(ctx, id)).status, 409);
 });
+
+function fakeReply({ full = false } = {}) {
+  const raw = new EventEmitter();
+  Object.assign(raw, { headersSent: false, writableEnded: false, destroyed: false, written: [] });
+  raw.setHeader = () => {};
+  raw.writeHead = (status) => {
+    raw.status = status;
+    raw.headersSent = true;
+  };
+  raw.write = (chunk) => {
+    if (raw.writableEnded) raw.emit('error', Object.assign(Error('write after end'), { code: 'ERR_STREAM_WRITE_AFTER_END' }));
+    raw.written.push(chunk);
+    return !full;
+  };
+  raw.end = () => {
+    raw.writableEnded = true;
+  };
+  return { raw, getHeaders: () => ({}), hijack() {} };
+}
+
+const LAN = 'rtsp://192.168.1.1:7447/Example';
+
+test('a full response pauses the decoder output until drain', async () => {
+  const { streamCamera } = await import('../server/rtsp.js');
+  const child = fakeChild();
+  const reply = fakeReply({ full: true });
+  const limiter = { active: 0 };
+  await streamCamera({ link: LAN, open: () => child, limiter, reply, timeouts: { first: 5000, between: 5000 } });
+  child.stdout.write('a');
+  await new Promise((r) => setImmediate(r));
+  assert.equal(child.stdout.isPaused(), true);
+  reply.raw.emit('drain');
+  assert.equal(child.stdout.isPaused(), false);
+  child.kill();
+  await new Promise((r) => setImmediate(r));
+});
+
+test('a chunk after the first-frame timeout neither crashes nor leaks the slot', async () => {
+  const { streamCamera } = await import('../server/rtsp.js');
+  const child = fakeChild();
+  const reply = fakeReply();
+  const limiter = { active: 0 };
+  await streamCamera({ link: LAN, open: () => child, limiter, reply, timeouts: { first: 20, between: 20 } });
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(reply.raw.status, 504);
+  child.stdout.write('late');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(reply.raw.written, []);
+  assert.equal(limiter.active, 0);
+});
