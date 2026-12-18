@@ -36,6 +36,15 @@ function saveSetting(key, value) {
   }
 }
 const prefKey = (...parts) => PREF_PREFIX + JSON.stringify(parts)
+const heightKey = prefKey('height')
+export function accountHeight() {
+  const cm = readSetting(heightKey)
+  return Number.isInteger(cm) && cm >= 90 && cm <= 240 ? cm : null
+}
+export function saveHeight(cm) {
+  if (cm !== null && (!Number.isInteger(cm) || cm < 90 || cm > 240)) return false
+  return saveSetting(heightKey, cm)
+}
 const mapKey = (scope, id, timed) => prefKey('mapping', scope, id, timed)
 export function resolveRoutine(data, routine) {
   return planFromRoutine(routine, data.unit, (id, timed) =>

@@ -7,8 +7,14 @@ Die folgenden Schritte funktionieren ohne Versand an openGym. Zum Testen der Kam
 **Vor dem ersten Start mit bestehenden Daten** RepLens beenden und den gesamten Ordner `data` sichern. Beim Start wird die Datenbank auf Schema 2 aktualisiert. Für einen frischen Test legt RepLens den Ordner selbst an.
 
 1. Im Ordner des Branches `replens-selfhost` auf dem Mac `Start.command` öffnen. Das Terminal offen lassen. Beim ersten Start stehen der Einrichtungscode im Terminal und die Einrichtung im Browser bereit.
-2. Unter „Einstellungen“ → „Konto“ die Version **0.5.0** prüfen.
-3. Optional Kamera und openGym einrichten. Für den Planimport reichen Leserechte. Wer bereits einen eigenen Plan hat, lädt ihn über „openGym“ und wählt „Plan übernehmen“.
+2. Unter „Einstellungen“ → „Über RepLens“ die Version **0.5.0** prüfen.
+3. Optional Kamera und openGym einrichten. Für den Planimport reichen Leserechte. Wer bereits einen eigenen Plan hat, lädt ihn über „Trainingsplan“ → „Plan aus openGym“ und wählt „Plan übernehmen“.
+
+## Navigation und Kalibrierung
+
+- [ ] Unter „Einstellungen“ → „Konto“ die Körpergröße speichern und nach dem Neuladen prüfen. Unter „Training“ → „Live-Optionen“ sollte die Größe neben dem Maßstab erscheinen.
+- [ ] Im Training das Fragezeichen öffnen. Den Hinweis zur aktuellen Übung prüfen und die Hilfe mit Escape schließen.
+- [ ] Bei verbundener Kamera „Trainingsplan“ öffnen. „Kamera aktiv“ sollte sichtbar sein. Eine Übung wählen und prüfen, ob die Vorschau ohne erneutes Verbinden erscheint.
 
 ## Ein Probesatz
 

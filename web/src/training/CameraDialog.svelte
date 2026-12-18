@@ -85,7 +85,7 @@
         <option value={camera.id}>{camera.name}</option>
       {/each}
     </select>
-    <a id="pairManage" href="#/einstellungen">Verwalten</a>
+    <a id="pairManage" href="#/einstellungen/kameras">Verwalten</a>
   </div>
   {#if loaded && !cameras.length}
     <p class="small" id="pairEmpty">Noch keine Kamera gespeichert. Lege sie unter „Verwalten“ an.</p>

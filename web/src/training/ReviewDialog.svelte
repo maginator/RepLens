@@ -23,7 +23,7 @@
 
   // sets: the recorded sets ($state array of the app). workout: { id, sent } of this training,
   // held by the app so the ID stays the same in this tab. onNew resets the training screen.
-  let { open = $bindable(false), sets, workout, onNew } = $props();
+  let { open = $bindable(false), sets, workout, onNew, inSettings } = $props();
 
   const ERRORS = {
     400: 'Prüfe Serveradresse und API-Token.',
@@ -66,7 +66,7 @@
       if (open) describeTarget();
     }
   }
-  onMount(() => { void checkTarget(); });
+  onMount(() => { if (!inSettings) void checkTarget(); });
 
   function describeTarget() {
     credentials.open = !destination && !checking;
@@ -109,6 +109,7 @@
       open = false;
       return;
     }
+    if (inSettings) void checkTarget();
     rows = [...sets];
     locked = workout.sent;
     version++;
@@ -310,7 +311,7 @@
     <details id="credentials" bind:this={credentials}>
       <summary id="credentialsText">{credentialsText}</summary>
       <p class="small">
-        Serveradresse und API-Token trägst du in RepLens unter <a href="#/einstellungen">Einstellungen</a> ein.
+        Serveradresse und API-Token trägst du in RepLens unter <a href="#/einstellungen/opengym" onclick={() => (open = false)}>Einstellungen</a> ein.
       </p>
     </details>
   </div>

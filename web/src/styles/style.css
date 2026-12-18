@@ -127,9 +127,6 @@ label > * {
   flex: 1;
   min-width: 160px;
 }
-#height {
-  width: 112px;
-}
 #screen {
   border-radius: 20px;
   overflow: hidden;
@@ -278,12 +275,6 @@ h2 {
   min-height: 50px;
   padding: 0 22px;
 }
-#guide {
-  flex: 1;
-  min-width: 210px;
-  color: #c6c9d5;
-  text-wrap: pretty;
-}
 #message {
   color: #ffcb8b;
   margin-bottom: 12px;
@@ -373,9 +364,6 @@ pre {
   .actions {
     gap: 9px;
   }
-  #guide {
-    flex-basis: 100%;
-  }
 }
 @media (max-width: 540px) {
   main {
@@ -415,21 +403,6 @@ pre {
   #phase span {
     font-size: 11px;
   }
-}
-#wifi {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--cyan);
-  background: #19262c;
-  border-color: #315058;
-}
-#wifi:hover:enabled {
-  border-color: var(--cyan);
-}
-#wifi svg {
-  width: 20px;
-  flex-shrink: 0;
 }
 #pair {
   color: var(--ink);
@@ -578,7 +551,6 @@ pre {
     width: 218px;
   }
   #side,
-  #height,
   #format {
     padding-inline: 7px;
   }
@@ -608,28 +580,9 @@ pre {
     width: clamp(200px, calc(100vw - 958px), 355px);
   }
 }
-#planbox {
-  padding: 18px 0;
-  border-top: 1px solid var(--line);
-}
 .tablebox {
   overflow: auto;
 }
-#routine button {
-  border: 0;
-  background: transparent;
-  text-align: left;
-  padding: 0;
-  white-space: normal;
-  line-height: 1.3;
-}
-#routine td {
-  padding: 6px 12px;
-}
-#routine .chosen {
-  background: #242d20;
-}
-#routine .chosen button,
 #target {
   color: var(--lime);
 }
@@ -756,15 +709,9 @@ pre {
   overflow-wrap: anywhere;
 }
 @media (max-width: 480px) {
-  header .row {
-    gap: 6px;
-  }
   header button {
     font-size: 13px;
     padding: 0 8px;
-  }
-  #wifi svg {
-    display: none;
   }
   .logo {
     font-size: 19px;
@@ -796,7 +743,6 @@ header {
 }
 header svg,
 .sessionHead svg,
-.tip svg,
 .exercisePick svg {
   width: 19px;
   height: 19px;
@@ -822,34 +768,82 @@ a.logo {
   width: 36px;
   height: 34px;
 }
-nav,
-nav button,
-header .row button,
-#settingsToggle,
-.tip {
+/* Shared navigation and content width */
+.appHeader {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.logo { justify-self: start; }
+.appHeader nav, .utilities, #settingsToggle, #reviewOpen {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
 }
-nav {
-  gap: clamp(12px, 2vw, 34px);
+.appHeader nav {
+  height: 100%;
+  gap: clamp(18px, 2.6vw, 40px);
 }
-nav a,
-nav button {
-  line-height: 1.3;
+.appHeader nav a, #reviewOpen {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 40px;
+  position: relative;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
   text-decoration: none;
   background: none;
   border: none;
-  color: var(--soft);
   padding: 0;
-  min-height: auto;
-  font-size: 14px;
-  font-weight: 580;
 }
-nav a:first-child,
-nav a:hover,
-nav button:enabled:hover {
-  color: var(--ink);
+.appHeader nav a[aria-current], .appHeader nav a:hover, #reviewOpen:enabled:hover { color: var(--ink); }
+.appHeader nav a[aria-current]::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--lime);
+}
+.appHeader a[aria-disabled=true] { opacity: .5; cursor: default; }
+.utilities { justify-self: end; }
+.utilities button {
+  min-height: 38px;
+  width: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  background: transparent;
+  border-color: transparent;
+}
+.utilities button:hover { color: var(--ink); background: var(--panel); border-color: var(--line); }
+a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.pageShell { max-width: 960px; margin: clamp(24px, 3.5vw, 50px) auto; }
+.pageTitle { font-size: clamp(26px, 3vw, 34px); line-height: 1.18; letter-spacing: -.04em; margin-bottom: 26px; }
+@media (max-width: 900px) {
+  .appHeader {
+    grid-template-columns: 1fr auto;
+    height: auto;
+    padding: 10px 0 0;
+    gap: 6px;
+  }
+  .appHeader nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    gap: 6px;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .appHeader nav a, #reviewOpen { font-size: clamp(12px, 3.3vw, 14px); min-height: 44px; }
+  #reviewOpen { gap: 4px; }
+}
+@media (max-width: 400px) {
+  .appHeader nav a, #reviewOpen { font-size: clamp(10px, 3.15vw, 12px); }
+  #reviewOpen #setCount { min-width: 16px; padding: 3px; font-size: 10px; }
 }
 #setCount {
   font:
@@ -876,12 +870,7 @@ select {
 .primary:enabled:hover {
   background: #ff9979;
 }
-header .row {
-  gap: 8px;
-}
-header .row button,
 #settingsToggle,
-#wifi,
 #stopCamera {
   background: #191b1f;
   border-color: #333639;
@@ -890,10 +879,6 @@ header .row button,
   min-height: 40px;
   padding: 0 14px;
 }
-#gymOpen svg {
-  color: var(--cyan);
-}
-header .row button:hover:enabled,
 #settingsToggle:hover:enabled,
 #settingsToggle[aria-expanded='true'] {
   border-color: #979b9d;
@@ -917,6 +902,8 @@ header .row button:hover:enabled,
   letter-spacing: 1.35px;
 }
 #settings {
+  display: grid;
+  grid-template-columns: minmax(140px, .7fr) minmax(185px, 1fr) minmax(200px, 2fr) auto;
   padding: 16px;
   border: 1px solid var(--line);
   background: #16181b;
@@ -930,10 +917,17 @@ header .row button:hover:enabled,
 #settings select {
   min-width: 0;
 }
-#settings .wide {
-  flex: 1;
-  min-width: min(100%, 165px);
+#settings label, #settings .wide { min-width: 0; max-width: none; }
+#settings select { width: 100%; max-width: none; }
+.scaleControl { display: grid; gap: 5px; font-size: 13px; color: var(--soft); }
+.scaleControl a { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+@media (max-width: 920px) {
+  #settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 510px) {
+  #settings { grid-template-columns: minmax(0, 1fr); }
+}
+
 #screen {
   background: var(--panel);
   border-color: #303236;
@@ -1221,18 +1215,6 @@ aside,
   font-variant-numeric: tabular-nums;
   margin-left: 6px;
 }
-.tip {
-  margin: 14px 0 28px;
-  color: var(--soft);
-  font-size: 14px;
-}
-.tip svg {
-  color: #a7afb8;
-}
-#planbox {
-  padding-top: 24px;
-}
-#planbox .tablebox,
 #report .tablebox {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1245,15 +1227,6 @@ aside,
 .tablebox th {
   background: #1b1e22;
   padding: 13px 15px;
-}
-#routine td {
-  padding: 9px 15px;
-}
-#routine .chosen {
-  background: #30221f;
-}
-#routine .chosen button {
-  color: var(--lime);
 }
 #review,
 #gym,
@@ -1360,12 +1333,6 @@ aside,
     gap: 16px;
     padding: 15px 0;
   }
-  nav {
-    order: 3;
-    justify-content: space-between;
-    width: 100%;
-    padding: 7px 0;
-  }
   #screen {
     grid-template-columns: 1fr;
   }
@@ -1446,11 +1413,6 @@ aside,
   #sessionName {
     font-size: 21px;
   }
-  .tip {
-    font-size: 13px;
-  }
-  header .row button,
-  #wifi,
   #settingsToggle {
     padding: 0 10px;
     font-size: 13px;
@@ -1460,10 +1422,6 @@ aside,
   }
   .logo svg {
     width: 28px;
-  }
-  #gymOpen svg,
-  #wifi svg {
-    display: none;
   }
 }
 #focus {
@@ -1541,8 +1499,6 @@ main:has(#settings:not([hidden])) #sourceInfo:not([hidden]) {
 .focusMode #settings,
 .focusMode #sourceInfo,
 .focusMode #planbox,
-.focusMode .tip,
-.focusMode main > details,
 .focusMode #report {
   display: none !important;
 }
@@ -1640,6 +1596,7 @@ main:has(#settings:not([hidden])) #sourceInfo:not([hidden]) {
   }
   .sessionHead .row {
     max-width: 145px;
+    flex-shrink: 0;
   }
   #settingsToggle svg {
     display: none;
@@ -1698,15 +1655,6 @@ main:has(#settings:not([hidden])) #sourceInfo:not([hidden]) {
   margin-left: 6px;
   font-size: 21px;
   font-variant-numeric: tabular-nums;
-}
-#routine .mapping {
-  display: block;
-  margin: 5px 0;
-  min-height: 30px;
-  height: 32px;
-  font-size: 13px;
-  width: min(270px, 65vw);
-  color: var(--cyan);
 }
 #personal {
   width: min(490px, 94%);

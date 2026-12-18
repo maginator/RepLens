@@ -15,6 +15,7 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(pageErrors).toEqual([]));
 
 async function importRoutine(page) {
+  await page.getByRole('link', { name: 'Trainingsplan' }).click();
   await page.locator('#gymOpen').click();
   await page.getByRole('button', { name: 'Routinen abrufen' }).click();
   await expect(page.locator('#gymStatus')).toHaveText('1 Routinen geladen.');
@@ -59,6 +60,7 @@ test('setup, login, training and a stored mapping over plain http', async ({ pag
   await mapped;
 
   await page.reload();
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
   await expect(page.locator('#exercise')).toBeVisible();
   await importRoutine(page);
   await expect(page.getByLabel('Bewegungsprofil für Spezialübung')).toHaveValue('squat');

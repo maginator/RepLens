@@ -50,6 +50,7 @@ test('login, logout and wrong password', async ({ page }) => {
 test('opengym settings never show the token', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'openGym', exact: true }).click();
   const section = page.locator('section', { has: page.getByRole('heading', { name: 'openGym' }) });
 
   await section.getByLabel('Adresse des Servers').fill(MOCK);
@@ -75,6 +76,7 @@ test('opengym settings never show the token', async ({ page }) => {
 test('a token rejected by openGym does not log the user out', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'openGym', exact: true }).click();
   const section = page.locator('section', { has: page.getByRole('heading', { name: 'openGym' }) });
 
   await section.getByLabel('Adresse des Servers').fill(MOCK);
@@ -90,6 +92,7 @@ test('a token rejected by openGym does not log the user out', async ({ page }) =
 test('cameras can be added, renamed and removed', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Kameras', exact: true }).click();
   const section = page.locator('section', { has: page.getByRole('heading', { name: 'Kameras' }) });
   const form = section.locator('form');
   const link = 'rtsps://user:s3cretpw@192.168.1.10:554/stream';
@@ -150,10 +153,37 @@ test('password change keeps this session', async ({ page }) => {
   await signIn(page);
 });
 
-test('account page links the source code', async ({ page }) => {
+test('about page links the source code and model license', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Einstellungen' }).click();
+  await page.getByRole('link', { name: 'Über RepLens' }).click();
+  await expect(page.getByRole('link', { name: 'Apache-Lizenz 2.0' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Quellcode' })).toHaveAttribute('href', 'https://github.com/maginator/RepLens');
   const { version } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../package.json', import.meta.url), 'utf8'));
   await expect(page.getByText(`Version ${version}`)).toBeVisible();
+});
+
+test('height belongs to the account, survives reload and can be removed', async ({ page }) => {
+  await signIn(page);
+  await expect(page.locator('#height')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Einstellungen' }).click();
+  const height = page.getByLabel('Körpergröße (cm)');
+  const save = page.getByRole('button', { name: 'Größe speichern' });
+  await height.fill('241');
+  await save.click();
+  expect(await height.evaluate((input) => input.validity.rangeOverflow)).toBe(true);
+  await height.fill('181');
+  await save.click();
+  await expect(page.getByText('Körpergröße gespeichert.')).toBeVisible();
+  await page.reload();
+  await expect(height).toHaveValue('181');
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await page.locator('#settingsToggle').click();
+  await expect(page.locator('#settings')).toContainText('181 cm');
+  await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
+  await height.fill('');
+  await save.click();
+  await expect(page.getByText('Körpergröße entfernt.')).toBeVisible();
+  await page.reload();
+  await expect(height).toHaveValue('');
 });

@@ -24,10 +24,12 @@ test('plan, report, edits and target survive navigation and draft recovery', asy
   test.setTimeout(50000);
   await signIn(page);
   await connect(page);
+  await page.getByRole('link', { name: 'Trainingsplan' }).click();
   await page.click('#gymOpen');
   await page.click('#gymFetch');
   await page.locator('#gymRoutine').selectOption({ label: 'Mock Oberkörper' });
   await page.click('#gymApply');
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
   await page.getByRole('button', { name: 'Webcam' }).click();
   await page.click('#start');
   await expect
@@ -35,9 +37,9 @@ test('plan, report, edits and target survive navigation and draft recovery', asy
     .toBeGreaterThan(0);
   await page.click('#start');
   await page.getByRole('link', { name: 'Einstellungen', exact: true }).first().click();
-  await expect(page.locator('h1')).toHaveText('Einstellungen');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Einstellungen');
   await page.getByRole('link', { name: 'Training', exact: true }).click();
-  await expect(page.locator('#planTitle')).toHaveText('Mock Oberkörper');
+  await expect(page.locator('#sessionName')).toHaveText('Mock Oberkörper');
   await expect(page.locator('#exercise')).toHaveValue('slot-0');
   await expect(page.locator('#weight')).toHaveValue('10');
   await expect(page.locator('#report')).toBeVisible();
@@ -56,7 +58,7 @@ test('plan, report, edits and target survive navigation and draft recovery', asy
     .locator('[data-draft="' + id + '"]')
     .getByRole('button', { name: 'Fortsetzen' })
     .click();
-  await expect(page.locator('#planTitle')).toHaveText('Mock Oberkörper');
+  await expect(page.locator('#sessionName')).toHaveText('Mock Oberkörper');
   await expect(page.locator('#setCount')).toHaveText('1');
   await expect(page.locator('#report')).toBeVisible();
   await page.click('#reviewOpen');

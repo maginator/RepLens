@@ -18,6 +18,7 @@ test.afterEach(() => expect(pageErrors).toEqual([]));
 const preferences = async (page) => (await page.request.get('/api/preferences')).json();
 
 async function importRoutine(page) {
+  await page.getByRole('link', { name: 'Trainingsplan' }).click();
   await page.locator('#gymOpen').click();
   await page.getByRole('button', { name: 'Routinen abrufen' }).click();
   await expect(page.locator('#gymStatus')).toHaveText('1 Routinen geladen.');
@@ -34,7 +35,9 @@ test('all 20 exercises show their texts', async ({ page }) => {
   for (const id of values) {
     await page.locator('#exercise').selectOption(id);
     await expect(page.locator('#title')).not.toBeEmpty();
+    await page.getByRole('button', { name: 'Hilfe' }).click();
     await expect(page.locator('#guide')).not.toBeEmpty();
+    await page.keyboard.press('Escape');
     await expect(page.locator('#first')).toHaveText(exercises[id].first);
     await expect(page.locator('#second')).toHaveText(exercises[id].second);
   }
@@ -113,10 +116,10 @@ test('a stored ip camera is picked in the dialog and keeps its format', async ({
   expect(created.status).toBe(201);
   const { id } = created.body;
 
-  await page.locator('#wifi').click();
+  await page.getByRole('button', { name: 'IP-Kamera', exact: true }).click();
   await expect(page.locator('#pairCamera')).toHaveValue(id);
   await expect(page.locator('#pairCamera option')).toHaveText(['Rack']);
-  await expect(page.locator('#pairManage')).toHaveAttribute('href', '#/einstellungen');
+  await expect(page.locator('#pairManage')).toHaveAttribute('href', '#/einstellungen/kameras');
   const stream = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/cameras/' + id + '/stream'));
   await page.getByRole('button', { name: 'Stream verbinden' }).click();
   await stream;
@@ -149,6 +152,7 @@ test('mapping and calibration persist on the server', async ({ page }) => {
   await expect(page.locator('#exercise')).toHaveValue('slot-1');
 
   // Personal profile of the routine's curl slot, measured from three scripted repetitions.
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
   await page.locator('#exercise').selectOption('slot-0');
   await page.getByRole('button', { name: 'Webcam' }).click();
   await expect(page.locator('#status')).toHaveText('Vorschau');
@@ -165,6 +169,7 @@ test('mapping and calibration persist on the server', async ({ page }) => {
   await expect(page.locator('#exercise')).toBeVisible();
   await importRoutine(page);
   await expect(page.getByLabel('Bewegungsprofil für Spezialübung')).toHaveValue('squat');
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
   await page.locator('#exercise').selectOption('slot-0');
   await expect(page.locator('#tune')).toContainText('Persönliches Profil');
 
@@ -208,4 +213,50 @@ test('failed mapping writes identify the server', async ({ page }) => {
   const picker = page.getByLabel('Bewegungsprofil für Spezialübung');
   await picker.selectOption((await picker.inputValue()) === 'curl' ? 'push' : 'curl');
   await expect(page.locator('#message')).toContainText('Server');
+});
+
+test('plan, help and settings share a responsive navigation', async ({ page }) => {
+  await signIn(page);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    const checkWidth = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const current = page.locator('header [aria-current=page]');
+    await expect(current).toHaveText('Training');
+    await checkWidth();
+    await page.getByRole('button', { name: 'Hilfe' }).click();
+    await expect(page.getByRole('dialog', { name: 'Hilfe' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('link', { name: 'Trainingsplan' }).click();
+    await expect(current).toHaveText('Trainingsplan');
+    await expect(page.locator('#routine li')).toHaveCount(8);
+    await checkWidth();
+    await page.locator('#routine li button').nth(2).click();
+    await expect(page.locator('#exercise')).toBeVisible();
+    await expect(page.locator('#exercise')).toHaveValue('dbrow');
+    await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
+    await expect(current).toHaveText('Einstellungen');
+    for (const name of ['Konto', 'Kameras', 'openGym', 'Über RepLens']) {
+      await page.getByRole('link', { name, exact: true }).click();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await checkWidth();
+    }
+    await page.getByRole('link', { name: 'Training', exact: true }).click();
+  }
+});
+
+test('the plan keeps the camera connected without starting a set in the background', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'Webcam' }).click();
+  await expect(page.locator('#status')).toHaveText('Vorschau');
+  await page.getByRole('link', { name: 'Trainingsplan' }).click();
+  await expect(page.getByText('Kamera aktiv', { exact: false })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#status')).toHaveText('Vorschau');
+  await page.locator('#next').click();
+  await expect(page.locator('#status')).toBeVisible();
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.getByRole('link', { name: 'Trainingsplan' }).click();
+  await page.locator('#planbox').getByRole('button', { name: 'Kamera aus' }).click();
+  await page.getByRole('link', { name: 'Training', exact: true }).click();
+  await expect(page.locator('#status')).toHaveText('Bereit');
 });

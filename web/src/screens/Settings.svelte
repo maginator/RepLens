@@ -1,12 +1,74 @@
 <script>
+  import { route } from '../lib/router.svelte.js';
+  import Icon from '../components/Icon.svelte';
   import OpenGymSettings from './settings/OpenGymSettings.svelte';
   import CameraSettings from './settings/CameraSettings.svelte';
   import AccountSettings from './settings/AccountSettings.svelte';
+  import About from './settings/About.svelte';
+
+  const pages = [
+    { id: 'konto', label: 'Konto', component: AccountSettings },
+    { id: 'kameras', label: 'Kameras', component: CameraSettings },
+    { id: 'opengym', label: 'openGym', component: OpenGymSettings },
+    { id: 'info', label: 'Über RepLens', component: About },
+  ];
+  const current = $derived(pages.find((p) => p.id === route.section) ?? pages[0]);
 </script>
 
-<section>
-  <h1>Einstellungen</h1>
-  <OpenGymSettings />
-  <CameraSettings />
-  <AccountSettings />
-</section>
+<div class="pageShell">
+  <h1 class="pageTitle">Einstellungen</h1>
+  <div class="settingsLayout">
+    <div role="navigation" aria-label="Bereiche">
+      {#each pages as page (page.id)}
+        <a href={'#/einstellungen/' + page.id} aria-current={page === current ? 'page' : undefined}>
+          <Icon name={page.id} size={19} />{page.label}
+        </a>
+      {/each}
+    </div>
+    <div class="panel">
+      <current.component />
+    </div>
+  </div>
+</div>
+
+<style>
+  .settingsLayout {
+    display: grid;
+    grid-template-columns: minmax(185px, 24%) minmax(0, 1fr);
+    gap: clamp(20px, 3vw, 42px);
+    align-items: start;
+  }
+  [role=navigation] { display: grid; gap: 5px; }
+  [role=navigation] a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    color: var(--soft);
+    font-weight: 580;
+    text-decoration: none;
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+  [role=navigation] a:hover { background: var(--panel); color: var(--ink); }
+  [role=navigation] a[aria-current] { color: var(--lime); background: #30221e; }
+  .panel {
+    background: var(--panel);
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    padding: clamp(18px, 3vw, 34px);
+  }
+  .panel :global(h2) { font-size: 23px; margin-bottom: 6px; }
+  .panel :global(h3) { border-top: 1px solid var(--line); padding-top: 24px; margin: 28px 0 16px; }
+  .panel :global(p) { color: var(--soft); font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+  .panel :global(form) { display: grid; gap: 16px; margin-top: 18px; }
+  .panel :global(label), .panel :global(input), .panel :global(select) { min-width: 0; width: 100%; }
+  .panel :global(.row label) { flex: 1 1 180px; }
+  .panel :global(.actions button) { font-size: 14px; min-height: 42px; }
+  .panel :global([role=status]) { color: var(--cyan); margin: 0; }
+  .panel :global([role=alert]), .panel :global([role=note]) { color: #ffba97; margin: 0; }
+  @media (max-width: 740px) {
+    .settingsLayout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    [role=navigation] { grid-template-columns: repeat(4, 1fr); }
+    [role=navigation] a { flex-direction: column; font-size: clamp(11px, 3vw, 14px); gap: 6px; padding: 10px 0; text-align: center; }
+  }
+</style>

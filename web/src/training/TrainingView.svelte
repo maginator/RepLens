@@ -3,6 +3,7 @@
   // plan (PlanState), the camera source and the animation loop. The plain objects flow, plan
   // and source are not reactive; ui() bumps tick after they change, like the old ui() call.
   import { onMount, onDestroy, untrack } from 'svelte';
+  import { navigate } from '../lib/router.svelte.js';
   import { api } from '../lib/api.js';
   import { session } from '../lib/session.svelte.js';
   import { CameraSource } from './camera-source.js';
@@ -12,7 +13,7 @@
   import { recordSet } from './record.js';
   import { createTracker } from './tracking.js';
   import { Lesson } from '../../../shared/calibration.js';
-  import { changeMapping, personalSettings } from '../../../shared/preferences.js';
+  import { accountHeight, changeMapping, personalSettings } from '../../../shared/preferences.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
   import { SetFlow, exerciseFor } from '../../../shared/setflow.js';
   import { slotResult, progressText } from '../../../shared/planstate.js';
@@ -33,10 +34,9 @@
   import PersonalDialog from './PersonalDialog.svelte';
   import { downloadCsv } from './ReviewDialog.svelte';
 
-  // header(nav, tools): the app header with the training links and buttons.
   // sets: recorded sets of this training ($state array of the app, kept across sign-ins).
   // finished: the training was sent; onReviewOpen opens the review dialog.
-  let { header, workout, sets, finished = false, onReviewOpen = () => {} } = $props();
+  let { planOpen, workout, sets, finished = false, onReviewOpen = () => {} } = $props();
 
   const flow = new SetFlow(); // set in progress: mode, exercise, timing, side
   // The parent keys the view by workout, so these references live until the next training.
@@ -51,7 +51,7 @@
   let format = $state(initial.format ?? 'original');
   let cameraChoice = $state('rtsp');
   let devices = $state([]);
-  let height = $state(initial.height ?? null);
+  const height = accountHeight();
   let weight = $state(initial.weight ?? null);
   let weightMax = $state(2000);
   let weightLabel = $state('Gewicht · kg');
@@ -89,7 +89,7 @@
     focusRest: '',
   });
 
-  let camera, setPanel, heightInput;
+  let camera, setPanel;
   let video = $state(), chart = $state(); // bound from CameraPanel and SetPanel
   const dayStamp = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -99,7 +99,7 @@
   const message = (text = '') => (notice = text);
 
   $effect(() => {
-    workout.selection = {exercise, side, format, height, weight:weight??null, selectedSet};
+    workout.selection = {exercise, side, format, weight:weight??null, selectedSet};
   });
 
   function exerciseChoices() {
@@ -135,6 +135,9 @@
       return {
         item,
         chosen: item.key === exercise,
+        full,
+        completed: items.length,
+        total: item.sets * sides.length,
         info: item.profile ? plan.info(sets, item) : '–',
         result: slotResult(item, items, full),
       };
@@ -150,6 +153,7 @@
 
     return {
       rows,
+      imported: !!plan.active,
       progress: progressText(done, plan.slots.filter((s) => s.profile).length, plan.slots.length),
       next: next && {
         item: next,
@@ -161,7 +165,7 @@
       reviewQuickHidden: !sets.length,
       reviewQuick: finished ? 'Neues Training' : 'Abschließen',
       correctDisabled: finished || planBusy,
-      gymDisabled: planBusy,
+
 
       portrait: stream && g.width < g.height,
       ratio: Math.min(1, g.width / g.height),
@@ -194,7 +198,7 @@
             : 'Satz starten · 5 s',
       scaleDisabled: !stream || running || mode === 'learn' || mode === 'count' || loading,
       scale: mode === 'calibrate' ? 'Abbrechen' : source.scale ? 'Maßstab erneuern' : 'Maßstab in cm',
-      connect: loading ? 'Abbrechen' : stream ? 'Kamera aus' : 'Kamera verbinden',
+      connect: loading ? 'Abbrechen' : stream ? 'Kamera aus' : cameraChoice === 'rtsp' ? 'IP-Kamera' : 'Webcam',
       connectPrimary: !stream,
       controlsDisabled: busy || loading,
       status: {
@@ -285,11 +289,11 @@
     message();
   }
 
-  function selectExercise(item) {
+  function selectExercise(item, openTraining = false) {
     exercise = item.key;
     side = item.side ? String(plan.nextSide(sets, item)) : 'auto';
     exerciseChanged();
-    document.getElementById('screen')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (openTraining) navigate('training');
   }
 
   async function assignProfile(item, id) {
@@ -315,7 +319,6 @@
     else {
       exercise = exerciseChoices().free[0].value;
       exerciseChanged();
-      document.getElementById('planbox')?.scrollIntoView({ block: 'start' });
       message('Prüfe die Bewegungsprofile im Plan. Bei einfachen Satzvorgaben kannst du selbst ein Profil wählen.');
     }
   }
@@ -364,7 +367,7 @@
     if (ip && !ipCamera) return openPair();
     const key = source.token;
     flow.mode = 'loading';
-    if (ip) format = ipCamera.frame === 'portrait' ? 'original' : ipCamera.frame;
+    if (ip) format = ipCamera.frame;
     try {
       const pending = ip
         ? source.receive(ipCamera, imageResized, () => {
@@ -492,11 +495,7 @@
       ui();
       return;
     }
-    if (!height || !heightInput.checkValidity()) {
-      message('Bitte zuerst deine Körpergröße in cm eingeben (90–240).');
-      heightInput.focus();
-      return;
-    }
+    if (!height) return;
     message();
     flow.mode = 'calibrate';
     source.scale = null;
@@ -566,7 +565,7 @@
       loadKey: loadKey(), index: sets.length, now: flow.lastEnd,
     });
     sets.push(r);
-    workout.selection = {exercise, side, format, height, weight:weight??null, selectedSet:sets.length-1};
+    workout.selection = {exercise, side, format, weight:weight??null, selectedSet:sets.length-1};
     flow.mode = 'done';
     ui();
     live.clock = time(r.duration);
@@ -610,7 +609,7 @@
   // The space bar starts and ends a set, unless a dialog or a control has the focus.
   function keydown(ev) {
     if (
-      !document.querySelector('dialog[open]') &&
+      !planOpen && !document.querySelector('dialog[open]') &&
       ev.code === 'Space' &&
       !ev.repeat &&
       !['INPUT', 'SELECT', 'BUTTON', 'SUMMARY'].includes(document.activeElement?.tagName) &&
@@ -656,7 +655,7 @@
           .catch(() => {});
       } else live.countdown = String(Math.ceil(flow.deadline - t));
     }
-    if (flow.mode !== 'loading') {
+    if (!planOpen && flow.mode !== 'loading') {
       try {
         const frame = source.read(t, video, camera, format);
         if (frame) {
@@ -671,9 +670,22 @@
     frameRequest = requestAnimationFrame(loop);
   }
 
+  export function helpTexts() {
+    return { guide: texts.guide, limits: texts.limits };
+  }
+
+  // Never hide a countdown, active set or calibration behind the plan.
+  $effect(() => {
+    if (planOpen) {
+      focused = false;
+      if (workout.busy) navigate('training');
+    }
+  });
+
   // Focus mode changes the chart size; redraw it once the layout settled.
   $effect(() => {
     focused;
+    if (planOpen) return;
     requestAnimationFrame(() => drawChart(flow.mode === 'run' ? now() - flow.started : flow.traces.at(-1)?.[0] || 0));
   });
 
@@ -707,28 +719,6 @@
 
 <svelte:window onkeydown={keydown} onpagehide={leave} />
 
-{#snippet nav()}<a href="#planbox">Trainingsplan</a><button id="reviewOpen" disabled={view.reviewDisabled} onclick={onReviewOpen}
-    >Abschluss <span id="setCount">{sets.length}</span></button
-  >{/snippet}
-
-{#snippet tools()}
-  <div class="row">
-    <button id="gymOpen" aria-haspopup="dialog" disabled={view.gymDisabled} onclick={() => (gymOpen = true)}>
-      <svg viewBox="0 0 24 24">
-        <path d="M9 15l6-6m-2-3 2-2a4.25 4.25 0 016 6l-4 4a4.25 4.25 0 01-6 0m0 4-2 2a4.25 4.25 0 01-6-6l4-4a4.25 4.25 0 016 0" /></svg
-      >openGym
-    </button>
-    <button id="wifi" aria-haspopup="dialog" disabled={view.controlsDisabled} onclick={() => openPair()}>
-      <svg viewBox="0 0 24 24">
-        <rect x="2" y="6" width="13" height="12" rx="3" />
-        <path d="M15 10l7-4v12l-7-4" /></svg
-      >IP-Kamera
-    </button>
-  </div>
-{/snippet}
-
-{@render header(nav, tools)}
-
 <PersonalDialog
   bind:open={personalOpen}
   texts={personal.texts}
@@ -743,6 +733,8 @@
 <GymDialog bind:open={gymOpen} {plan} onApply={applyRoutine} />
 <CameraDialog bind:open={pairOpen} bind:fingerprint cameraId={ipCamera?.id} onConnect={connectStored} />
 
+<div id="message" role="alert" hidden={!notice}>{notice}</div>
+<div hidden={planOpen}>
 <div id="training" class="sessionHead">
   <div>
     <span class="kicker" id="dayStamp">{dayStamp}</span>
@@ -764,28 +756,11 @@
         <path d="M3 7h10m4 0h4M3 17h4m4 0h10" />
         <circle cx="15" cy="7" r="2" />
         <circle cx="9" cy="17" r="2" /></svg
-      >Einstellungen
+      >Live-Optionen
     </button>
   </div>
 </div>
 <div class="tools" id="settings" hidden={!settingsOpen}>
-  <label
-    >Größe (cm)<input
-      id="height"
-      type="number"
-      min="90"
-      max="240"
-      step="1"
-      placeholder="Optional"
-      disabled={view.controlsDisabled}
-      bind:value={height}
-      bind:this={heightInput}
-      oninput={() => {
-        source.scale = null;
-        ui();
-        message();
-      }}
-  /></label>
   <label
     >Seite<select
       id="side"
@@ -832,7 +807,15 @@
       {#each devices as device (device.id)}<option value={device.id}>{device.label}</option>{/each}
     </select></label
   >
-  <button id="scale" disabled={view.scaleDisabled} onclick={scale}>{view.scale}</button>
+  <div class="scaleControl">
+    {#if height}
+      <span>Körpergröße · {height} cm</span>
+      <button id="scale" disabled={view.scaleDisabled} onclick={scale}>{view.scale}</button>
+    {:else}
+      <span>Wegmessung in cm</span>
+      <a href="#/einstellungen/konto">Größe im Konto eintragen</a>
+    {/if}
+  </div>
 </div>
 <div id="sourceInfo" hidden={view.sourceInfoHidden}>
   <button id="askPortrait" hidden={view.askPortraitHidden} disabled={askingPortrait} onclick={askPortrait}>720 × 1280 anfragen</button
@@ -845,7 +828,6 @@
     }}>{view.whole}</button
   >
 </div>
-<div id="message" role="alert" hidden={!notice}>{notice}</div>
 <section id="screen" class:portrait={view.portrait} style:--ratio={view.ratio}>
   <CameraPanel
     bind:this={camera}
@@ -859,9 +841,13 @@
     webcamHidden={view.webcamHidden}
     noticeHidden={view.noticeHidden}
     noticeHere={!view.portrait}
-    onConnect={() => (source.stream || flow.mode === 'loading' ? disconnect() : connect())}
+    onConnect={() => {
+      if (source.stream || flow.mode === 'loading') disconnect();
+      else if (cameraChoice === 'rtsp') openPair();
+      else connect();
+    }}
     onWebcam={() => {
-      if (cameraChoice === 'rtsp') cameraChoice = '';
+      cameraChoice = '';
       connect();
     }}
     onResize={videoResized}
@@ -892,13 +878,6 @@
     onStep={stepWeight}
   />
 </section>
-<div class="tip">
-  <svg viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v5m0-9v1" />
-  </svg>
-  <p id="guide">{texts.guide}</p>
-</div>
 <ReportPanel
   {sets}
   bind:selected={selectedSet}
@@ -909,87 +888,19 @@
   onExport={() => downloadCsv(sets)}
   {onReviewOpen}
 />
+</div>
+{#if planOpen}
 <PlanPanel
   title={choices.title}
+  imported={view.imported}
   rows={view.rows}
   progress={view.progress}
   next={view.next}
   busy={view.planBusy}
-  onSelect={selectExercise}
+  connected={!view.stopHidden}
+  onStop={disconnect}
+  onImport={() => (gymOpen = true)}
+  onSelect={(item) => selectExercise(item, true)}
   onAssign={assignProfile}
 />
-<details>
-  <summary>Kamera aufstellen und Training starten</summary>
-  <p>
-    Wähle „IP-Kamera“ für einen Netzwerkstream oder „Webcam“ für eine lokale Kamera. Unter
-    „Einstellungen“ kannst du Gerät, Bildformat, Größe und Seite einstellen.
-  </p>
-  <p>
-    „Original“ zeigt den gesamten Stream. Für ein unbeschnittenes Hochformat die Kamera seitlich
-    aufstellen und das Bild um 90° drehen. „9:16 · Zuschnitt“ entfernt dagegen die Seiten eines
-    Querbilds.
-  </p>
-  <ol>
-    <li>
-      Kamera stabil aufstellen und den Bildausschnitt während des Satzes beibehalten. Nur eine
-      Person im Bild. Übung wählen und Ausrichtung vor der Kalibrierung prüfen.
-    </li>
-    <li>
-      Prüfe, ob die grünen Linien auf der richtigen Körperseite liegen. Links und rechts
-      beziehen sich auf die trainierende Person. Bei einer falschen Zuordnung die Seite manuell
-      wählen.
-    </li>
-    <li>
-      Optional die Körpergröße eingeben und „Maßstab in cm“ drücken. In derselben Entfernung wie
-      beim Training aufrecht stehen, vom Kopf bis zu den Füßen im Bild. Die App schätzt den
-      Maßstab aus Augenhöhe und Fersenposition. Nach einem Kamerawechsel, Zoom oder
-      Standortwechsel erneut kalibrieren.
-    </li>
-    <li>
-      Unter „Bewegungsprofil · Kalibrieren“ kannst du drei Wiederholungen vormachen oder die
-      Zielposition drei Sekunden halten. „Übernehmen“ speichert deine persönlichen Werte für
-      diese Übung und Seitenwahl auf dem RepLens-Server.
-    </li>
-    <li>
-      „Satz starten“ drücken, in Position gehen und die Startposition kurz halten. Mit „Satz
-      beenden“ oder der Leertaste auswerten. RepLens speichert abgeschlossene Sätze als Entwurf.
-      Warte vor dem Neuladen auf „Entwurf gespeichert“.
-    </li>
-  </ol>
-</details>
-<details>
-  <summary>Was wird gemessen?</summary>
-  <p id="limits">{texts.limits}</p>
-  <p>
-    Bei Planks, Seitstütz und statischem Seitheben wird die Zeit im Zielbereich summiert. Bei
-    Liegestützen zeigt die gestrichelte Linie die Senkrechte im Bild. Die Auswertung misst den
-    Unterarm am tiefsten erkannten Punkt jeder Wiederholung. Beim Crunch wird die Änderung der
-    Rumpfneigung gegenüber der liegenden Position gezählt. Die Dauer der beiden Phasen reicht
-    vom Verlassen des Startbereichs bis zum größten Ausschlag und von dort zurück in den
-    Startbereich. Kurze Haltephasen können in die Zeiten einfließen. Die Kurve zeigt den
-    geglätteten Gelenkwinkel in der Bildebene.
-  </p>
-  <p>
-    Der Weg ist der geschätzte vertikale Ausschlag des angegebenen Körperpunkts. Perspektive,
-    Verdeckung und Abstand zur Kamera beeinflussen alle Werte. Die App erkennt weder Gewicht
-    noch Hantelposition. Die Zählschwellen sind technische Heuristiken und keine
-    Bewegungsvorgaben oder Bewertung der Übungsausführung.
-  </p>
-  <p>
-    Die Kamera bleibt während der Auswertung für den nächsten Satz an, bis du sie ausschaltest.
-    RepLens verarbeitet das Bild lokal, ohne Ton oder Videoaufzeichnung. „Kamera aus“ beendet
-    den Empfang. Die Aufnahmeeinstellungen der Kamera bleiben unverändert.
-  </p>
-</details>
-<details>
-  <summary>Technik und Lizenz</summary>
-  <p>
-    Inspiriert von
-    <a href="https://arshmankhalid.com/claude-workout/" target="_blank" rel="noopener noreferrer"
-      >AI Form Check von Arshman Khalid</a
-    >. Verwendet Google MediaPipe Tasks Vision 0.10.22-rc.20250304 und Pose Landmarker Lite
-    (float16, Version 1). Copyright The MediaPipe Authors. Bibliothek und Modell werden lokal
-    geladen.
-  </p>
-  <p><a href="./vendor/LICENSE.txt" target="_blank" rel="noopener">Apache-Lizenz 2.0</a></p>
-</details>
+{/if}

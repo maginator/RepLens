@@ -8,6 +8,12 @@ RepLens zählt Wiederholungen und Haltezeiten aus dem Kamerabild und überträgt
 
 Zum Testen des Feature-Branches lokal `Start.command` im Worktree öffnen. Für Docker in diesem Verzeichnis `docker compose up -d --build` verwenden. Das veröffentlichte Image kann noch auf einem älteren Stand sein. Vor dem ersten Start mit bestehenden Daten das Volume sichern. Das Upgrade auf Schema 2 legt die Entwurfstabelle an. Für einen Rückwechsel zur Vorgängerversion die Sicherung zurückspielen.
 
+### Training einrichten
+
+Unter „Einstellungen → Konto“ kannst du deine Körpergröße hinterlegen. Unter „Training → Live-Optionen“ wählst du die Körperseite, die Kamera und das Bildformat. Bei verbundener Kamera und gespeicherter Größe kannst du dort den Maßstab für die Wegmessung kalibrieren. Das Fragezeichen in der Kopfzeile öffnet die Hilfe zur aktuellen Übung.
+
+Der Trainingsplan zeigt den Fortschritt pro Übung und für das gesamte Training. Zwischen den Sätzen kannst du den Plan öffnen und die nächste Übung wählen. Eine verbundene Kamera bleibt dabei aktiv. Die Bewegungsanalyse pausiert, bis du zum Training zurückkehrst.
+
 ### Training fortsetzen
 
 Nach jedem beendeten Satz und jeder gültigen Korrektur schreibt RepLens einen verschlüsselten Entwurf in die SQLite-Datenbank. Warte vor dem Neuladen auf „Entwurf gespeichert“. Bei einem Verbindungsfehler den Tab offen lassen und „Erneut speichern“ wählen. Noch laufende Wiederholungen lassen sich nach einem Absturz nicht wiederherstellen.
@@ -137,7 +143,7 @@ Eine Datenbank ohne den passenden Schlüssel bleibt benutzbar. Die gespeicherten
 
 ## Kameras
 
-Kameras legst du unter Einstellungen an. RepLens speichert den Link verschlüsselt und zeigt ihn nur auf Anforderung.
+IP-Kameras legst du unter „Einstellungen → Kameras“ an. RepLens speichert den Link verschlüsselt und zeigt ihn nur auf Anforderung.
 
 - Erlaubt sind `rtsp://` und `rtsps://` zu privaten IPv4-Adressen (10/8, 172.16/12, 192.168/16), per TCP. Höchstens zwei Streams gleichzeitig.
 - Verwende **keine `.local`-Namen**. Im Container lösen mDNS-Namen in der Regel nicht auf. Eine IP-Adresse oder ein per DNS auflösbarer Name funktioniert.
@@ -149,8 +155,8 @@ Kameras legst du unter Einstellungen an. RepLens speichert den Link verschlüsse
 ## openGym
 
 1. Auf dem eigenen openGym-Server unter Einstellungen → Integrationen → API-Tokens einen Schlüssel mit Leserechten für „Pläne und Routinen“ erstellen. Zum Speichern zusätzlich „Workouts · Direkt ändern“ aktivieren. Dafür muss der Server [API-Tokens](https://github.com/DuarteSantos8/openGym/blob/main/docs/API_TOKENS.md) unterstützen.
-2. In RepLens unter Einstellungen die HTTPS-Basisadresse (ohne API-Pfad) und den Schlüssel eintragen. RepLens speichert die Basisadresse und verschlüsselt den Schlüssel auf dem Server. Der Browser bekommt den Schlüssel nie zurück.
-3. Danach laden die Trainingsansicht und „An openGym senden“ ohne erneute Eingabe.
+2. In RepLens unter „Einstellungen → openGym“ die HTTPS-Basisadresse (ohne API-Pfad) und den Schlüssel eintragen. RepLens speichert die Basisadresse und verschlüsselt den Schlüssel auf dem Server. Der Browser bekommt den Schlüssel nie zurück.
+3. Unter „Trainingsplan → Plan aus openGym“ die Routinen abrufen, den gewünschten Plan übernehmen und eine Übung auswählen. Über „Abschluss“ lassen sich die Sätze prüfen und senden.
 
 Standardmäßig ist nur `https://` erlaubt, `http://` nur für `localhost`, `127.0.0.1` und `[::1]`.
 
@@ -226,7 +232,7 @@ Veröffentlicht wird über den Workflow `.github/workflows/image.yml`: Ein Tag `
 
 ## Lizenz
 
-RepLens steht unter der [GNU Affero General Public License, Version 3](LICENSE) (AGPL-3.0-only). Da RepLens als Netzwerkdienst läuft, verlangt die Lizenz, dass Nutzer an den Quellcode kommen: Einstellungen → Konto verlinkt das Repository.
+RepLens steht unter der [GNU Affero General Public License, Version 3](LICENSE) (AGPL-3.0-only). Da RepLens als Netzwerkdienst läuft, verlangt die Lizenz, dass Nutzer an den Quellcode kommen: Einstellungen → Über RepLens verlinkt das Repository.
 
 Mitgelieferte Fremdteile:
 

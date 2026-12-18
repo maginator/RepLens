@@ -74,6 +74,7 @@
 
 <section>
   <h2>openGym</h2>
+  <p>{configured ? 'Zugang gespeichert. Du kannst jetzt im Trainingsplan Routinen abrufen.' : 'Verbinde deinen Server, um Routinen abzurufen und abgeschlossene Trainings zu übertragen.'}</p>
   <form onsubmit={save}>
     <label>
       Adresse des Servers
@@ -104,11 +105,3 @@
     {#if message}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
   </form>
 </section>
-
-<style>
-  form {
-    display: grid;
-    gap: 14px;
-    max-width: 520px;
-  }
-</style>

@@ -74,9 +74,11 @@
 
 <section>
   <h2>Kameras</h2>
+  <p>Speichere hier deine IP-Kameras für das Training. Eine Webcam kannst du direkt im Training starten.</p>
   {#if cameras.length === 0}
     <p class="small">Noch keine Kamera gespeichert.</p>
   {/if}
+  {#if cameras.length}
   <ul>
     {#each cameras as camera (camera.id)}
       <li>
@@ -106,6 +108,7 @@
       </li>
     {/each}
   </ul>
+  {/if}
 
   <h3>Kamera hinzufügen</h3>
   <form onsubmit={add}>
@@ -128,6 +131,7 @@
 <style>
   ul {
     list-style: none;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0;
     display: grid;
     gap: 14px;
@@ -145,10 +149,10 @@
   }
   code {
     overflow-wrap: anywhere;
+    min-width: 0;
   }
   form {
     display: grid;
     gap: 14px;
-    max-width: 520px;
   }
 </style>
