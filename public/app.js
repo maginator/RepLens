@@ -5,8 +5,8 @@ import { renderReport } from './reports.js'
 import { $, put, num, sec, deg } from './ui.js'
 import { visible, drawOverlay, drawGraph } from './drawing.js'
 import { frameGeometry, requestPortrait } from './camera.js'
-import { Counter, angle, quality } from './motion.js'
-import { Lesson, validHold, tilt, HoldClock, jointSample } from './calibration.js'
+import { angle, quality } from './motion.js'
+import { Lesson, validHold, tilt, jointSample } from './calibration.js'
 import {
   mappingPicker,
   resolveRoutine,
@@ -14,18 +14,47 @@ import {
   personalSettings,
   serverScope,
 } from './preferences.js'
-import { exercises, angleName, plank, torso, isTimed } from './exercises.js'
+import { exercises, plank, torso, isTimed } from './exercises.js'
 import { initialPlan, scheduled } from './plans.js'
-let activePlan = null,
-  lesson,
-  settings,
-  measured
+import { SetFlow, exerciseFor, pickSide } from './setflow.js'
+import { PlanState, slotResult, progressText, routineSummary } from './planstate.js'
+import {
+  time,
+  exerciseTexts,
+  phaseLabels,
+  tuneLabel,
+  repCue,
+  holdCue,
+  loadLabel,
+  personalTexts,
+  csvRows,
+  csvText,
+} from './texts.js'
+
+// Page state. Each object is owned by this module; the review dialog shares sets.
+const flow = new SetFlow() // set in progress: mode, exercise, timing, side
+const plan = new PlanState() // plan in use and imported openGym data
+const sets = [] // recorded sets of this training
+// Camera and pose model. token invalidates callbacks of an older connection.
+const source = {
+  pose: null,
+  stream: null,
+  receiver: null, // AbortController of the RTSP receiver
+  token: 0,
+  videoTime: -1,
+  lastProcess: 0,
+  wake: null,
+  scale: null, // cm per normalised image height, from the scale calibration
+}
+const trust = { pending: '', accepted: '' } // RTSPS certificate fingerprints
+let shownLoad = '' // loadKey() whose weight is in the weight field
+
 function assignProfile(item, id) {
-  const stored = changeMapping(activePlan.data.scope, item, id)
+  const stored = changeMapping(plan.active.data.scope, item, id)
   const current = ex.value
-  slots = resolveRoutine(activePlan.data, activePlan.routine)
+  plan.remap()
   exerciseChoices()
-  const updated = slots.find((v) => v.key === item.key)
+  const updated = plan.slot(item.key)
   if (updated.profile) selectExercise(updated)
   else {
     ex.value = [...ex.options].some((o) => o.value === current) ? current : ex.options[0].value
@@ -33,31 +62,17 @@ function assignProfile(item, id) {
   }
   if (!stored) message('Browserspeicher nicht verfügbar. Zuordnung gilt nur für diesen Tab.')
 }
-let slots = initialPlan,
-  planKey = 'default',
-  planTitle = 'Einfacher Start',
-  imported
-const selectedSlot = () => slots.find((item) => item.key === ex.value)
+const selectedSlot = () => plan.slot(ex.value)
 const profile = () => selectedSlot()?.profile || ex.value
-const completed = (item, s) =>
-  sets.filter(
-    (r) =>
-      r.planKey === planKey &&
-      r.slot?.key === item.key &&
-      r.count > 0 &&
-      (!item.side || r.side === s),
-  )
-function info(item) {
-  const count = (s) => Math.min(item.sets, completed(item, s).length) + '/' + item.sets
-  return item.side ? 'L ' + count(0) + ' · R ' + count(1) : count(0)
-}
+const completed = (item, s) => plan.completed(sets, item, s)
+const info = (item) => plan.info(sets, item)
 function planView() {
   let next,
     done = 0
-  const busy = active() || mode === 'loading'
+  const busy = active() || flow.mode === 'loading'
   $('routine').replaceChildren()
-  put('planTitle', planTitle)
-  put('sessionName', planTitle)
+  put('planTitle', plan.title)
+  put('sessionName', plan.title)
   put('setCount', sets.length)
   $('reviewQuick').hidden = !sets.length
   for (const key of ['reviewOpen', 'reviewQuick', 'reviewReport'])
@@ -65,7 +80,7 @@ function planView() {
   $('correct').disabled = finished() || busy
   $('actual').disabled = finished() || busy
   $('gymOpen').disabled = busy
-  for (const item of slots) {
+  for (const item of plan.slots) {
     const sides = item.side ? [0, 1] : [0]
     const items = sides.flatMap((s) => completed(item, s).slice(0, item.sets))
     const full = item.profile && items.length === item.sets * sides.length
@@ -86,28 +101,13 @@ function planView() {
       cell.append(picker)
     }
     tr.classList.toggle('chosen', item.key === ex.value)
-    const result = !item.profile
-      ? 'Ohne Analyse'
-      : !full
-        ? 'Offen'
-        : items.every((r) => r.count >= item.max) && item.max !== item.min
-          ? 'Oberes Ziel erreicht'
-          : items.every((r) => r.count >= item.min)
-            ? 'Ziel erreicht'
-            : 'Unter Ziel'
+    const result = slotResult(item, items, full)
     for (const val of [item.goal, item.load, item.profile ? info(item) : '–', result])
       tr.insertCell().textContent = val
     $('routine').append(tr)
   }
-  const supported = slots.filter((s) => s.profile).length
-  put(
-    'progress',
-    done +
-      ' / ' +
-      supported +
-      ' Übungen' +
-      (slots.length > supported ? ' · ' + (slots.length - supported) + ' ohne Analyse' : ''),
-  )
+  const supported = plan.slots.filter((s) => s.profile).length
+  put('progress', progressText(done, supported, plan.slots.length))
   const current = selectedSlot()
   put(
     'target',
@@ -115,35 +115,27 @@ function planView() {
   )
   $('next').hidden = !next || busy
   if (next) {
-    const suffix = next.side
-      ? completed(next, 0).length <= completed(next, 1).length
-        ? ' · links'
-        : ' · rechts'
-      : ''
+    const suffix = next.side ? (plan.nextSide(sets, next) ? ' · rechts' : ' · links') : ''
     put('next', 'Weiter · ' + next.name + suffix)
     $('next').onclick = () => selectExercise(next)
   }
 }
 function selectExercise(item) {
   ex.value = item.key
-  $('side').value = item.side
-    ? completed(item, 0).length <= completed(item, 1).length
-      ? '0'
-      : '1'
-    : 'auto'
+  $('side').value = item.side ? String(plan.nextSide(sets, item)) : 'auto'
   ex.onchange()
   $('screen').scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 function exerciseChoices() {
   ex.replaceChildren()
   const group = document.createElement('optgroup')
-  group.label = planTitle
-  for (const item of slots) if (item.profile) group.append(new Option(item.name, item.key))
+  group.label = plan.title
+  for (const item of plan.slots) if (item.profile) group.append(new Option(item.name, item.key))
   if (group.children.length) ex.append(group)
   const free = document.createElement('optgroup')
   free.label = 'Weitere Übungen'
   for (const [id, value] of Object.entries(exercises))
-    if (activePlan || !slots.some((item) => item.profile === id))
+    if (plan.active || !plan.slots.some((item) => item.profile === id))
       free.append(new Option(value.name, id))
   ex.append(free)
 }
@@ -153,18 +145,10 @@ function gymStatus(msg) {
   put('gymStatus', msg)
 }
 function previewPlan() {
-  const candidate = imported?.routines[routineList.value]
-  const items = candidate ? resolveRoutine(imported, candidate) : initialPlan
+  const candidate = plan.imported?.routines[routineList.value]
+  const items = candidate ? resolveRoutine(plan.imported, candidate) : initialPlan
   $('mapHint').hidden = !candidate
-  const unsupported = items.filter((item) => !item.profile).length
-  put(
-    'gymSummary',
-    items.length +
-      ' Übungen · ' +
-      (items.length - unsupported) +
-      ' mit Analyse' +
-      (unsupported ? ' · ' + unsupported + ' ohne Analyse' : ''),
-  )
+  put('gymSummary', routineSummary(items))
   $('gymApply').disabled = !items.length
 }
 $('gymOpen').onclick = () => {
@@ -208,7 +192,7 @@ $('gymFetch').onclick = async () => {
       )
     const data = await result.json()
     data.scope = await serverScope(base)
-    imported = data
+    plan.imported = data
     rememberServer(base, token)
     const today = scheduled(data)
     routineList.replaceChildren(new Option('Einfacher Start · Standard', ''))
@@ -241,14 +225,11 @@ $('gymFetch').onclick = async () => {
 }
 $('gymApply').onclick = () => {
   const index = routineList.value,
-    r = imported?.routines[index]
-  activePlan = r ? { data: imported, routine: r } : null
-  slots = r ? resolveRoutine(imported, r) : initialPlan
-  planKey = r ? JSON.stringify([imported.scope, r.id, imported.unit, r.ex]) : 'default'
-  planTitle = r ? r.name : 'Einfacher Start'
+    r = plan.imported?.routines[index]
+  plan.apply(r)
   gym.close()
   exerciseChoices()
-  const first = slots.find((item) => item.profile)
+  const first = plan.slots.find((item) => item.profile)
   if (first) selectExercise(first)
   else {
     ex.onchange()
@@ -264,45 +245,39 @@ const video = $('video'),
   layer = $('layer'),
   chart = $('chart'),
   now = () => performance.now() / 1000
-let mode = 'off',
-  lastEnd = null,
-  previousSlot = ''
 const weight = $('weight')
 function loadKey() {
-  return JSON.stringify([planKey, ex.value])
+  return JSON.stringify([plan.key, ex.value])
 }
 function focusMode(enabled) {
   document.body.classList.toggle('focusMode', enabled)
   $('focus').setAttribute('aria-pressed', String(enabled))
   put('focus', enabled ? 'Zurück' : 'Fokus')
-  requestAnimationFrame(() => drawChart(mode === 'run' ? now() - started : traces.at(-1)?.[0] || 0))
+  requestAnimationFrame(() =>
+    drawChart(flow.mode === 'run' ? now() - flow.started : flow.traces.at(-1)?.[0] || 0),
+  )
 }
 $('focus').onclick = () => {
   const enabled = !document.body.classList.contains('focusMode')
   focusMode(enabled)
   if (enabled) window.scrollTo(0, 0)
 }
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) focusMode(false)
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && !document.querySelector('dialog[open]')) focusMode(false)
 })
 function changeLoad() {
-  if (previousSlot === loadKey()) return
-  previousSlot = loadKey()
+  if (shownLoad === loadKey()) return
+  shownLoad = loadKey()
   const slot = selectedSlot()
-  const saved = sets.findLast((r) => r.loadKey === previousSlot)
+  const saved = sets.findLast((r) => r.loadKey === shownLoad)
   weight.value =
     saved?.weight ??
     slot?.weight ??
     (['crunch', 'front', 'hold', 'dip', 'pull', 'push', 'squat'].includes(profile()) ? 0 : '')
-  const unit = slot?.unit || (planKey === 'default' ? 'kg' : slots[0]?.unit || 'kg')
+  const unit = plan.unit(slot)
   fitLoad()
   weight.max = unit === 'lb' ? 4409 : 2000
-  put(
-    'loadLabel',
-    'Gewicht · ' +
-      unit +
-      (slot?.dbLoad === 'each' ? ' je Hantel' : slot?.dbLoad === 'total' ? ' gesamt' : ''),
-  )
+  put('loadLabel', loadLabel(unit, slot))
 }
 function fitLoad() {
   const digits = weight.value.replace('.', ',').length
@@ -332,109 +307,22 @@ $('webcam').onclick = () => {
   if (camera.value === 'rtsp') camera.value = ''
   connect()
 }
-let receiver = null
-let pose,
-  stream,
-  e,
-  counter,
-  side = null,
-  scale = null,
-  points = [],
-  sets = [],
-  traces = [],
-  stamp = 0,
-  started = 0,
-  deadline = 0,
-  videoTime = -1,
-  seen = -10,
-  lastProcess = 0,
-  token = 0,
-  wake
-const active = () => ['run', 'count', 'calibrate', 'learn'].includes(mode)
+const active = () => flow.active
 function message(s = '') {
   $('message').hidden = !s
   put('message', s)
 }
-function time(t) {
-  return [Math.floor(t / 60), Math.floor(t % 60)].map((n) => String(n).padStart(2, '0')).join(':')
-}
 function setup() {
   const id = profile()
-  e = { ...exercises[id] }
   const item = selectedSlot()
-  settings = personalSettings(
-    item?.routineId ? activePlan.data.scope : 'local',
-    item,
-    id,
-    $('side').value,
-  )
-  if (settings.data) {
-    e.start = settings.data.start
-    e.end = settings.data.end
-  }
-  if (item) e.name = item.name
+  const settings = personalSettings(plan.scope(item), item, id, $('side').value)
+  flow.prepare(exerciseFor(id, item, settings.data), settings)
   $('forearm').hidden = id !== 'push'
   put('inclination', '–')
   changeLoad()
-  counter = new Counter(e)
-  traces = []
-  side = null
-  seen = -10
-  put('countLabel', isTimed(profile()) ? 'Halten · s' : 'Wiederholungen')
-  put('title', e.name)
-  put('joint', angleName(e))
-  put(
-    'chartLabel',
-    e.joints === torso ? 'Rumpfneigung Δ' : e.joints === plank ? 'Körperlinie' : angleName(e) + 'winkel',
-  )
-  put('guide', e.guide)
-  put(
-    'limits',
-    'Für ' +
-      e.name +
-      ' wird der Winkel am Gelenk „' +
-      angleName(e) +
-      '“ verwendet. Gezählt wird nach einem Wechsel von ' +
-      (e.start > e.end ? 'mindestens ' : 'höchstens ') +
-      e.start +
-      '° auf ' +
-      (e.start > e.end ? 'höchstens ' : 'mindestens ') +
-      e.end +
-      '° und wieder zurück.',
-  )
-  put('first', e.first)
-  put('second', e.second)
-  put('pathlabel', e.pathName + ' ↕')
-  if (e.joints === plank)
-    put(
-      'limits',
-      'Haltezeit bei sichtbarer Schulter, Hüfte und Knöchel und einer Körperlinie ab ' +
-        e.start +
-        '° in annähernd waagerechter oder schräger Lage. Die Kamera kann nicht prüfen, ob der Körper abgestützt ist.',
-    )
-  if (id === 'raiseHold')
-    put(
-      'limits',
-      'Zeit im Bereich von ' +
-        e.start +
-        '° bis ' +
-        e.end +
-        '° zwischen Rumpf und Oberarm auf der gewählten Seite.',
-    )
-  if (e.joints === torso)
-    put(
-      'limits',
-      'Gezählt wird eine Änderung der Rumpfneigung um ' +
-        e.end +
-        '° und eine Rückkehr auf höchstens ' +
-        e.start +
-        '° über der Ausgangslage.',
-    )
+  for (const [key, text] of Object.entries(exerciseTexts(id, flow.exercise))) put(key, text)
   $('phase').replaceChildren(
-    ...(isTimed(profile())
-      ? ['Bereit', 'Halten', 'Pause', 'Ziel']
-      : ['Start', e.first, 'Wende', e.second]
-    ).map((v) => {
+    ...phaseLabels(id, flow.exercise).map((v) => {
       const s = document.createElement('span')
       s.textContent = v
       return s
@@ -447,35 +335,28 @@ function setup() {
 function ui() {
   planView()
   updateLayout()
-  const running = mode === 'run',
+  const running = flow.mode === 'run',
     busy = active(),
-    loading = mode === 'loading'
-  document.body.dataset.mode = mode
-  $('standby').hidden = !!stream && !loading
-  $('stopCamera').hidden = !stream || loading
+    loading = flow.mode === 'loading'
+  document.body.dataset.mode = flow.mode
+  $('standby').hidden = !!source.stream && !loading
+  $('stopCamera').hidden = !source.stream || loading
   $('webcam').hidden = loading || location.protocol === 'file:' || camera.value !== 'rtsp'
-  $('notice').hidden = !stream || loading
-  $('rest').hidden = !lastEnd || busy || finished()
+  $('notice').hidden = !source.stream || loading
+  $('rest').hidden = !flow.lastEnd || busy || finished()
   $('focusRest').hidden = $('rest').hidden
-  if (lastEnd) put('focusRest', 'Pause ' + time(now() - lastEnd))
-  if (mode === 'done') put('restClock', time(now() - lastEnd))
-  if (mode === 'count' || running) {
+  if (flow.lastEnd) put('focusRest', 'Pause ' + time(now() - flow.lastEnd))
+  if (flow.mode === 'done') put('restClock', time(now() - flow.lastEnd))
+  if (flow.mode === 'count' || running) {
     $('settings').hidden = true
     $('settingsToggle').setAttribute('aria-expanded', 'false')
   }
-  $('settingsToggle').disabled = running || mode === 'count' || mode === 'learn'
-  $('tune').disabled = loading || (busy && mode !== 'learn')
-  put(
-    'tune',
-    mode === 'learn'
-      ? 'Messung abbrechen'
-      : settings.data
-        ? 'Persönliches Profil · ' + e.start + (isTimed(profile()) ? '–' : '° → ') + e.end + '°'
-        : 'Bewegungsprofil · Kalibrieren',
-  )
+  $('settingsToggle').disabled = running || flow.mode === 'count' || flow.mode === 'learn'
+  $('tune').disabled = loading || (busy && flow.mode !== 'learn')
+  put('tune', tuneLabel(flow.mode, profile(), flow.exercise, !!flow.settings.data))
   $('stopCamera').disabled = busy
-  $('focus').hidden = !stream
-  if (!stream && document.body.classList.contains('focusMode')) focusMode(false)
+  $('focus').hidden = !source.stream
+  if (!source.stream && document.body.classList.contains('focusMode')) focusMode(false)
   put('reviewQuick', finished() ? 'Neues Training' : 'Abschließen')
   put(
     'standbyHint',
@@ -483,20 +364,28 @@ function ui() {
       ? 'Verbindung und Bewegungserkennung starten …'
       : 'Verbinde deine Kamera für die Live-Analyse.',
   )
-  $('start').disabled = !stream || mode === 'learn' || mode === 'calibrate' || loading || finished()
+  $('start').disabled =
+    !source.stream || flow.mode === 'learn' || flow.mode === 'calibrate' || loading || finished()
   for (const key of ['weight', 'heavier', 'lighter'])
     $(key).disabled = busy || loading || finished()
-  put('start', running ? 'Satz beenden' : mode === 'count' ? 'Abbrechen' : 'Satz starten · 5 s')
+  put(
+    'start',
+    running ? 'Satz beenden' : flow.mode === 'count' ? 'Abbrechen' : 'Satz starten · 5 s',
+  )
   if (finished()) put('start', 'Training gespeichert')
-  $('scale').disabled = !stream || running || mode === 'learn' || mode === 'count' || loading
-  put('scale', mode === 'calibrate' ? 'Abbrechen' : scale ? 'Maßstab erneuern' : 'Maßstab in cm')
-  put('connect', loading ? 'Abbrechen' : stream ? 'Kamera aus' : 'Kamera verbinden')
+  $('scale').disabled =
+    !source.stream || running || flow.mode === 'learn' || flow.mode === 'count' || loading
+  put(
+    'scale',
+    flow.mode === 'calibrate' ? 'Abbrechen' : source.scale ? 'Maßstab erneuern' : 'Maßstab in cm',
+  )
+  put('connect', loading ? 'Abbrechen' : source.stream ? 'Kamera aus' : 'Kamera verbinden')
   $('askPortrait').hidden =
-    !stream || !!receiver || busy || loading || video.videoHeight > video.videoWidth
-  $('connect').classList.toggle('primary', !stream)
+    !source.stream || !!source.receiver || busy || loading || video.videoHeight > video.videoWidth
+  $('connect').classList.toggle('primary', !source.stream)
   for (const id of ['exercise', 'height', 'camera', 'side', 'wifi', 'format'])
     $(id).disabled = busy || loading
-  $('countdown').hidden = mode !== 'count'
+  $('countdown').hidden = flow.mode !== 'count'
   put(
     'status',
     {
@@ -508,13 +397,20 @@ function ui() {
       learn: 'Profil messen',
       calibrate: 'Maßstab',
       done: 'Satz beendet',
-    }[mode],
+    }[flow.mode],
   )
-  put('tag', stream ? (receiver ? '● ' + stream.protocol : '● KAMERA AN') : '○ KAMERA AUS')
+  put(
+    'tag',
+    source.stream
+      ? source.receiver
+        ? '● ' + source.stream.protocol
+        : '● KAMERA AN'
+      : '○ KAMERA AUS',
+  )
   put(
     'cue',
     {
-      loading: receiver
+      loading: source.receiver
         ? 'RTSP-Verbindung und Analyse starten …'
         : 'Kamerazugriff erlauben · Modell wird geladen',
       off: 'IP-Kamera oder Webcam verbinden',
@@ -524,43 +420,46 @@ function ui() {
       learn: 'Position einnehmen',
       calibrate: 'Aufrecht stehen · Kopf bis Füße im Bild',
       done: 'Auswertung unter dem Kamerabild',
-    }[mode],
+    }[flow.mode],
   )
 }
 function show(a, phase, t) {
   put('degrees', Number.isFinite(a) ? deg(a) : '–')
   put(
     'total',
-    isTimed(profile()) ? num(mode === 'run' ? holdClock.seconds : 0) : counter.reps.length,
+    isTimed(profile())
+      ? num(flow.mode === 'run' ? flow.holdClock.seconds : 0)
+      : flow.counter.reps.length,
   )
   put('clock', time(t))
   Array.from($('phase').children).forEach((el, i) => el.classList.toggle('on', phase === i + 1))
-  const last = counter.reps.at(-1)
+  const last = flow.counter.reps.at(-1)
   put('a', last ? sec(last.first) : '–')
   put('b', last ? sec(last.second) : '–')
   put('path', last?.path != null ? '≈ ' + Math.round(last.path) + ' cm' : '–')
   $('last').parentElement.hidden = isTimed(profile())
   put(
     'last',
-    scale ? 'Letzte Wiederholung · Weg geschätzt' : 'Letzte Wiederholung · für cm kalibrieren',
+    source.scale
+      ? 'Letzte Wiederholung · Weg geschätzt'
+      : 'Letzte Wiederholung · für cm kalibrieren',
   )
 }
 function graphPoint(t, a) {
-  traces.push([t, a])
-  while (traces.length && traces[0][0] < t - 12) traces.shift()
+  flow.trace(t, a)
   drawChart(t)
 }
 exerciseChoices()
 ex.onchange = $('side').onchange = (event) => {
   if (event?.target === ex) $('side').value = selectedSlot()?.side ? '0' : 'auto'
-  mode = stream ? 'preview' : 'off'
+  flow.mode = source.stream ? 'preview' : 'off'
   layer.width = layer.width
   setup()
   ui()
   message()
 }
 $('height').oninput = () => {
-  scale = null
+  source.scale = null
   ui()
   message()
 }
@@ -573,14 +472,12 @@ async function cameras() {
       (d) => d.kind === 'videoinput' && d.deviceId,
     )
   } catch {}
-  const current = stream?.getVideoTracks?.()[0]?.getSettings().deviceId || camera.value
+  const current = source.stream?.getVideoTracks?.()[0]?.getSettings().deviceId || camera.value
   camera.replaceChildren(new Option('IP-Kamera · RTSP', 'rtsp'), new Option('Standardkamera', ''))
   for (const d of list)
     camera.add(new Option(d.label || 'Kamera ' + (camera.length - 1), d.deviceId))
   camera.value = current === 'rtsp' || list.some((d) => d.deviceId === current) ? current : ''
 }
-let pendingCert = '',
-  acceptedCert = ''
 function toggleLink(show) {
   link.type = show ? 'text' : 'password'
   put('showLink', show ? 'Verbergen' : 'Anzeigen')
@@ -589,32 +486,32 @@ function toggleLink(show) {
 $('showLink').onclick = () => toggleLink(link.type === 'password')
 pair.onclose = () => toggleLink(false)
 function resetTrust() {
-  pendingCert = ''
+  trust.pending = ''
   $('trustCert').hidden = true
   put('pairGo', 'Stream verbinden')
 }
 link.oninput = () => {
   resetTrust()
-  acceptedCert = ''
+  trust.accepted = ''
   $('pairStatus').hidden = true
 }
 function openPair(fingerprint) {
   resetTrust()
   if (typeof fingerprint === 'string' && fingerprint) {
-    pendingCert = fingerprint
+    trust.pending = fingerprint
     $('trustCert').hidden = false
     put('fingerprint', fingerprint)
     put('pairGo', 'Für diesen Tab vertrauen und verbinden')
   }
   $('pairStatus').hidden = true
   pair.showModal()
-  if (pendingCert) $('pairClose').focus()
+  if (trust.pending) $('pairClose').focus()
   else link.select()
 }
 $('wifi').onclick = openPair
 $('pairClose').onclick = () => pair.close()
 link.onkeydown = (ev) => {
-  if (ev.key === 'Enter' && !pendingCert) $('pairGo').click()
+  if (ev.key === 'Enter' && !trust.pending) $('pairGo').click()
 }
 $('pairGo').onclick = () => {
   link.value = link.value.trim().replace(/^(rtsps?)\\:/i, '$1:')
@@ -624,14 +521,14 @@ $('pairGo').onclick = () => {
     link.focus()
     return
   }
-  if (pendingCert) acceptedCert = pendingCert
+  if (trust.pending) trust.accepted = trust.pending
   pair.close()
   camera.value = 'rtsp'
   connect()
 }
 function startReceiver(key) {
   const controller = new AbortController()
-  receiver = controller
+  source.receiver = controller
   const canvas = document.createElement('canvas'),
     ctx = canvas.getContext('2d', { alpha: false })
   const feed = {
@@ -641,7 +538,7 @@ function startReceiver(key) {
   }
   return new Promise((resolve, reject) => {
     controller.signal.addEventListener('abort', () => reject(Error('Abgebrochen')), { once: true })
-    readCamera(link.value.trim(), acceptedCert, controller.signal, (bitmap) => {
+    readCamera(link.value.trim(), trust.accepted, controller.signal, (bitmap) => {
       const resized = canvas.width !== bitmap.width || canvas.height !== bitmap.height
       if (resized) {
         canvas.width = bitmap.width
@@ -652,7 +549,7 @@ function startReceiver(key) {
       if (feed.serial === 1) resolve(feed)
       else if (resized) imageResized()
     }).catch((err) => {
-      if (key !== token) return
+      if (key !== source.token) return
       if (!feed.serial) reject(err)
       else {
         disconnect()
@@ -662,21 +559,21 @@ function startReceiver(key) {
   })
 }
 function disconnect() {
-  token++
-  if (mode === 'run') finish()
-  lesson = null
+  source.token++
+  if (flow.mode === 'run') finish()
+  flow.lesson = null
   personalDialog.close()
-  receiver?.abort()
-  receiver = null
-  mode = 'off'
-  stream?.getTracks?.().forEach((tr) => tr.stop())
-  stream = null
+  source.receiver?.abort()
+  source.receiver = null
+  flow.mode = 'off'
+  source.stream?.getTracks?.().forEach((tr) => tr.stop())
+  source.stream = null
   video.srcObject = null
   $('frame').hidden = true
   video.hidden = false
   layer.width = layer.width
-  scale = null
-  videoTime = -1
+  source.scale = null
+  source.videoTime = -1
   setup()
   ui()
   message()
@@ -686,8 +583,8 @@ async function connect() {
     ip = id === 'rtsp'
   disconnect()
   if (ip && !link.value.trim()) return openPair()
-  const key = token
-  mode = 'loading'
+  const key = source.token
+  flow.mode = 'loading'
   if (ip && format.value === 'portrait') format.value = 'original'
   try {
     const pending = ip
@@ -698,42 +595,42 @@ async function connect() {
         })
     ui()
     const fresh = await pending
-    if (key !== token) {
+    if (key !== source.token) {
       fresh.getTracks?.().forEach((tr) => tr.stop())
       return
     }
-    stream = fresh
+    source.stream = fresh
     if (ip) {
       video.hidden = true
       cameraFrame()
     } else {
-      video.srcObject = stream
-      stream.getVideoTracks()[0].onended = () => {
-        if (key === token) {
+      video.srcObject = source.stream
+      source.stream.getVideoTracks()[0].onended = () => {
+        if (key === source.token) {
           disconnect()
           message('Kamera getrennt. Bitte neu verbinden.')
         }
       }
       await video.play()
-      if (key !== token) return
+      if (key !== source.token) return
       await cameras()
     }
-    if (key !== token) return
-    if (!pose) {
+    if (key !== source.token) return
+    if (!source.pose) {
       const model = await loadPose()
-      if (key !== token) {
+      if (key !== source.token) {
         model.close()
         return
       }
-      pose = model
+      source.pose = model
     }
-    mode = 'preview'
+    flow.mode = 'preview'
     $('settings').hidden = true
     $('settingsToggle').setAttribute('aria-expanded', 'false')
     ui()
   } catch (err) {
-    if (key !== token) return
-    const hasImage = !!stream
+    if (key !== source.token) return
+    const hasImage = !!source.stream
     disconnect()
     if (ip && err.fingerprint) return openPair(err.fingerprint)
     message(
@@ -749,21 +646,21 @@ async function connect() {
     )
   }
 }
-$('connect').onclick = () => (stream || mode === 'loading' ? disconnect() : connect())
+$('connect').onclick = () => (source.stream || flow.mode === 'loading' ? disconnect() : connect())
 camera.onchange = () => {
   if (camera.value === 'rtsp') {
     disconnect()
     openPair()
-  } else if (stream) connect()
+  } else if (source.stream) connect()
   else ui()
 }
 $('askPortrait').onclick = async () => {
-  if (!stream || receiver || active()) return
-  const key = token
+  if (!source.stream || source.receiver || active()) return
+  const key = source.token
   $('askPortrait').disabled = true
   try {
-    const ok = await requestPortrait(stream.getVideoTracks()[0])
-    if (key !== token) return
+    const ok = await requestPortrait(source.stream.getVideoTracks()[0])
+    if (key !== source.token) return
     format.value = 'original'
     format.onchange()
     message(
@@ -772,7 +669,7 @@ $('askPortrait').onclick = async () => {
         : 'Diese Webcam liefert kein direktes Hochformat.',
     )
   } catch {
-    if (key === token) message('Hochformat nicht verfügbar.')
+    if (key === source.token) message('Hochformat nicht verfügbar.')
   } finally {
     $('askPortrait').disabled = false
   }
@@ -783,21 +680,21 @@ const format = $('format'),
   frame = $('frame'),
   frameCtx = frame.getContext('2d', { alpha: false })
 function updateLayout() {
-  const w = stream?.canvas?.width || (stream && video.videoWidth) || 720,
-    h = stream?.canvas?.height || (stream && video.videoHeight) || 1280
+  const w = source.stream?.canvas?.width || (source.stream && video.videoWidth) || 720,
+    h = source.stream?.canvas?.height || (source.stream && video.videoHeight) || 1280
   const g = frameGeometry(w, h, format.value)
-  const portrait = !!stream && g.width < g.height
+  const portrait = !!source.stream && g.width < g.height
   $('screen').classList.toggle('portrait', portrait)
   $('screen').style.setProperty('--ratio', Math.min(1, g.width / g.height))
   const target = portrait ? $('liveInfo') : $('stage')
   if ($('notice').parentNode !== target) target.append($('notice'))
-  $('sourceInfo').hidden = !stream || (!stream.canvas && !video.videoWidth)
+  $('sourceInfo').hidden = !source.stream || (!source.stream.canvas && !video.videoWidth)
   put('whole', g.turn ? 'Drehung zurücksetzen' : 'Ganzes Bild zeigen')
-  $('whole').hidden = format.value === 'original' || active() || mode === 'loading'
-  if (stream && (stream.canvas || video.videoWidth)) {
-    const source = receiver
-      ? 'IP-Kamera · ' + stream.protocol
-      : stream.getVideoTracks()[0]?.label || 'Browserkamera'
+  $('whole').hidden = format.value === 'original' || active() || flow.mode === 'loading'
+  if (source.stream && (source.stream.canvas || video.videoWidth)) {
+    const origin = source.receiver
+      ? 'IP-Kamera · ' + source.stream.protocol
+      : source.stream.getVideoTracks()[0]?.label || 'Browserkamera'
     const note =
       g.sw !== w
         ? 'Mittiger Zuschnitt auf ' + g.width + ' × ' + g.height
@@ -806,17 +703,23 @@ function updateLayout() {
           : 'Ganzes Bild'
     put(
       'sourceLabel',
-      source + (receiver ? ' · Vorschau ' : ' · Eingang ') + w + ' × ' + h + ' · ' + note,
+      origin +
+        (source.receiver ? ' · Vorschau ' : ' · Eingang ') +
+        w +
+        ' × ' +
+        h +
+        ' · ' +
+        note,
     )
     put('frameSize', g.width + ' × ' + g.height + (g.sw !== w ? ' · Zuschnitt' : ''))
   } else put('frameSize', '')
 }
 function cameraFrame() {
-  const input = stream.canvas || video,
-    w = stream.canvas?.width || video.videoWidth,
-    h = stream.canvas?.height || video.videoHeight
+  const input = source.stream.canvas || video,
+    w = source.stream.canvas?.width || video.videoWidth,
+    h = source.stream.canvas?.height || video.videoHeight
   const g = frameGeometry(w, h, format.value)
-  const useCanvas = !!receiver || !!g.turn || g.sw !== w
+  const useCanvas = !!source.receiver || !!g.turn || g.sw !== w
   video.hidden = useCanvas
   frame.hidden = !useCanvas
   if (!useCanvas) return { image: video, width: w, height: h }
@@ -834,56 +737,62 @@ $('whole').onclick = () => {
   format.onchange()
 }
 format.onchange = () => {
-  const calibrated = !!scale
-  scale = null
-  videoTime = -1
+  const calibrated = !!source.scale
+  source.scale = null
+  source.videoTime = -1
   layer.width = layer.width
   updateLayout()
-  if (mode === 'preview') put('degrees', '–')
+  if (flow.mode === 'preview') put('degrees', '–')
   message(calibrated ? 'Bildformat geändert. Bitte für Wegmessungen neu kalibrieren.' : '')
 }
 video.addEventListener('resize', () => {
-  if (!receiver) imageResized()
+  if (!source.receiver) imageResized()
 })
 function imageResized() {
   $('askPortrait').hidden =
-    !stream || !!receiver || active() || mode === 'loading' || video.videoHeight > video.videoWidth
-  if (scale && (stream?.canvas || video.videoWidth)) {
-    scale = null
+    !source.stream ||
+    !!source.receiver ||
+    active() ||
+    flow.mode === 'loading' ||
+    video.videoHeight > video.videoWidth
+  if (source.scale && (source.stream?.canvas || video.videoWidth)) {
+    source.scale = null
     message('Kameraformat geändert. Bitte vor dem nächsten Satz neu kalibrieren.')
   }
   updateLayout()
-  videoTime = -1
+  source.videoTime = -1
   layer.width = layer.width
 }
 function calibrate(p, t) {
   const eye = [p?.[2], p?.[5]].filter(visible),
     feet = [p?.[29], p?.[30]].filter(visible)
-  if (eye.length && feet.length && t > deadline - 3) {
+  if (eye.length && feet.length && t > flow.deadline - 3) {
     const top = Math.min(...eye.map((q) => q.y)),
       bottom = Math.max(...feet.map((q) => q.y)),
       span = (bottom - top) / 0.93
-    if (span > 0.34 && top >= span * 0.055 && bottom < 0.999) points.push(span)
+    if (span > 0.34 && top >= span * 0.055 && bottom < 0.999) flow.points.push(span)
   }
-  if (t >= deadline) {
-    points.sort((a, b) => a - b)
-    const mid = points[Math.floor(points.length / 2)]
+  if (t >= flow.deadline) {
+    flow.points.sort((a, b) => a - b)
+    const mid = flow.points[Math.floor(flow.points.length / 2)]
     if (
-      points.length >= 8 &&
-      points[Math.floor(0.85 * points.length)] - points[Math.floor(0.15 * points.length)] <
+      flow.points.length >= 8 &&
+      flow.points[Math.floor(0.85 * flow.points.length)] -
+        flow.points[Math.floor(0.15 * flow.points.length)] <
         0.055 * mid
     ) {
-      scale = Number($('height').value) / mid
+      source.scale = Number($('height').value) / mid
       message('Maßstab geschätzt. Stativ, Entfernung und Zoom beibehalten.')
     } else
       message('Kalibrierung fehlgeschlagen. Kopf und beide Füße sichtbar halten und still stehen.')
-    mode = 'preview'
+    flow.mode = 'preview'
     ui()
-  } else put('cue', 'Aufrecht stehen · Kopf und Füße sichtbar · ' + Math.ceil(deadline - t) + ' s')
+  } else
+    put('cue', 'Aufrecht stehen · Kopf und Füße sichtbar · ' + Math.ceil(flow.deadline - t) + ' s')
 }
 $('scale').onclick = () => {
-  if (mode === 'calibrate') {
-    mode = 'preview'
+  if (flow.mode === 'calibrate') {
+    flow.mode = 'preview'
     ui()
     return
   }
@@ -893,101 +802,57 @@ $('scale').onclick = () => {
     return
   }
   message()
-  mode = 'calibrate'
-  scale = null
-  points = []
-  deadline = now() + 7
+  flow.mode = 'calibrate'
+  source.scale = null
+  flow.points = []
+  flow.deadline = now() + 7
   setup()
   ui()
 }
 const personalDialog = $('personal')
 function openPersonal(result = null) {
-  measured = result
-  const id = profile(),
-    timed = isTimed(id),
-    saved = result || settings.data
-  const sideName = { auto: 'Automatische Seite', 0: 'Links', 1: 'Rechts' }[$('side').value]
-  put('personalName', e.name)
-  put('personalProfile', exercises[id].name + ' · ' + angleName(e) + ' · ' + sideName)
-  put('personalHeading', result ? 'Messung prüfen' : 'Bewegungsprofil')
-  const values = saved || { start: e.start, end: e.end }
-  const summary = timed
-    ? 'Haltebereich ' + deg(values.start) + ' – ' + deg(values.end)
-    : 'Zählschwellen ' + deg(values.start) + ' → ' + deg(values.end) + ' → ' + deg(values.start)
-  put(
-    'personalValues',
-    (result ? 'Vorschlag' : saved ? 'Persönlich' : 'Standard') +
-      ' · ' +
-      summary +
-      (saved
-        ? timed
-          ? ' · 3 s gehalten'
-          : ' · 3 Wdh. von ' +
-            deg(saved.from) +
-            ' bis ' +
-            deg(saved.to) +
-            ' · typisches Tempo ' +
-            sec(saved.tempo)
-        : ''),
-  )
-  put(
-    'personalHow',
-    result
-      ? 'Übernehmen speichert die Schwellen für diese Übung und Seitenwahl in diesem Browser. Die Messung zählt nicht als Satz.'
-      : e.guide +
-          ' ' +
-          (timed
-            ? 'Nach dem Countdown die gewünschte Position drei Sekunden ruhig halten.'
-            : 'Nach dem Countdown die Startposition kurz halten. Dann drei gleichmäßige Wiederholungen mit Rückkehr zur Startposition ausführen.'),
-  )
-  const dominant = saved?.dominant
-  put(
-    'personalNote',
-    result
-      ? (dominant
-          ? 'Größte sichtbare Winkeländerung im Bild bei ' +
-            dominant.name +
-            ' (ca. ' +
-            deg(dominant.range) +
-            '). '
-          : '') + 'Bei einem anderen Kamerawinkel erneut messen.'
-      : !stream
-        ? 'Verbinde zuerst eine Kamera, um persönliche Werte zu messen.'
-        : 'Nach 5 Sekunden beginnt die Messung. Bei einem anderen Kamerawinkel erneut messen. Es werden nur Messwerte gespeichert.',
-  )
-  $('resetPersonal').hidden = !settings.data || !!result
-  $('learn').disabled = !stream
+  flow.measured = result
+  const texts = personalTexts({
+    id: profile(),
+    e: flow.exercise,
+    choice: $('side').value,
+    result,
+    saved: result || flow.settings.data,
+    connected: !!source.stream,
+  })
+  for (const [key, text] of Object.entries(texts)) put(key, text)
+  $('resetPersonal').hidden = !flow.settings.data || !!result
+  $('learn').disabled = !source.stream
   $('learn').classList.toggle('primary', !result)
-  put('learn', result ? 'Wiederholen' : 'Messung starten · 5 s')
   $('acceptPersonal').hidden = !result
   if (!personalDialog.open) personalDialog.showModal()
 }
 function endLesson(result = null) {
-  lesson = null
-  mode = stream ? 'preview' : 'off'
+  flow.lesson = null
+  flow.mode = source.stream ? 'preview' : 'off'
   setup()
   ui()
   if (result) openPersonal(result)
 }
-$('tune').onclick = () => (mode === 'learn' ? endLesson() : openPersonal())
+$('tune').onclick = () => (flow.mode === 'learn' ? endLesson() : openPersonal())
 $('personalClose').onclick = () => personalDialog.close()
 function applyPersonal(value) {
-  const stored = settings.save(value)
+  const stored = flow.settings.save(value)
   personalDialog.close()
   ex.onchange()
   if (!stored) message('Browserspeicher nicht verfügbar. Änderung gilt nur für diesen Tab.')
 }
-$('acceptPersonal').onclick = () => applyPersonal(measured)
+$('acceptPersonal').onclick = () => applyPersonal(flow.measured)
 $('resetPersonal').onclick = () => applyPersonal(null)
 $('learn').onclick = () => {
-  if (!stream) return
+  if (!source.stream) return
   personalDialog.close()
   message()
   $('settings').hidden = true
   $('settingsToggle').setAttribute('aria-expanded', 'false')
-  lesson = new Lesson(profile())
-  mode = 'learn'
-  deadline = now() + 5
+  flow.lesson = new Lesson(profile())
+  flow.mode = 'learn'
+  flow.deadline = now() + 5
   setup()
   ui()
   put('countLabel', isTimed(profile()) ? 'Messen · s' : 'Messen · Wdh.')
@@ -997,170 +862,143 @@ $('learn').onclick = () => {
   $('screen').scrollIntoView({ block: 'center' })
 }
 function track(p, t, w, h) {
-  if (mode === 'calibrate') calibrate(p, t)
-  const auto = $('side').value === 'auto',
-    best = quality(p, e, 1) > quality(p, e, 0) ? 1 : 0
-  if (!auto) side = Number($('side').value)
-  else if (
-    side === null ||
-    (mode === 'learn' &&
-      (t < deadline || lesson.last === null) &&
-      quality(p, e, side) + 0.15 < quality(p, e, best)) ||
-    (mode !== 'learn' && mode !== 'run' && quality(p, e, side) + 0.15 < quality(p, e, best)) ||
-    (mode === 'run' &&
-      !holdClock.seconds &&
-      counter.stage < 2 &&
-      t - seen > 1 &&
-      counter.reps.length === 0)
-  )
-    side = best
+  if (flow.mode === 'calibrate') calibrate(p, t)
+  const e = flow.exercise,
+    id = profile()
+  flow.side = pickSide($('side').value, p, flow, t)
+  const side = flow.side
   const ok = quality(p, e, side) > 0.53
-  drawOverlay(layer, e, ok ? p : null, side, w, h, profile())
+  drawOverlay(layer, e, ok ? p : null, side, w, h, id)
   const forearm =
-    ok && profile() === 'push'
+    ok && id === 'push'
       ? tilt(
           { x: p[13 + side].x * w, y: p[13 + side].y * h },
           { x: p[15 + side].x * w, y: p[15 + side].y * h },
         )
       : null
-  if (profile() === 'push' && mode !== 'done')
+  if (id === 'push' && flow.mode !== 'done')
     put('inclination', Number.isFinite(forearm) ? deg(forearm) : '–')
-  if (mode === 'learn' && t < deadline) return
-  if (mode === 'count' || mode === 'calibrate') return
-  const elapsed = t - started
+  if (flow.mode === 'learn' && t < flow.deadline) return
+  if (flow.mode === 'count' || flow.mode === 'calibrate') return
+  const elapsed = t - flow.started
   if (!ok) {
-    holdClock.sample(t, false)
-    if (mode === 'learn') {
-      lesson.sample(t, NaN)
-      put('total', (isTimed(profile()) ? '0' : lesson.cycles.length) + ' / 3')
+    flow.holdClock.sample(t, false)
+    if (flow.mode === 'learn') {
+      flow.lesson.sample(t, NaN)
+      put('total', (isTimed(id) ? '0' : flow.lesson.cycles.length) + ' / 3')
     }
-    if (mode === 'run') {
-      counter.sample(elapsed, NaN, null)
+    if (flow.mode === 'run') {
+      flow.counter.sample(elapsed, NaN, null)
       put('clock', time(elapsed))
       drawChart(elapsed)
     }
-    if (mode !== 'done' && t - seen > 0.45) {
+    if (flow.mode !== 'done' && t - flow.seen > 0.45) {
       put('cue', 'Gelenke verdeckt · Bildausschnitt prüfen')
       put('degrees', '–')
       for (const el of $('phase').children) el.classList.remove('on')
     }
     return
   }
-  seen = t
+  flow.seen = t
   const pts = e.joints.map((i) => ({ x: p[i + side].x * w, y: p[i + side].y * h })),
     ref = p[e.pathJoint + side]
   let a =
     e.joints === torso
       ? (Math.atan2(pts[1].y - pts[0].y, Math.abs(pts[1].x - pts[0].x)) * 180) / Math.PI
       : angle(...pts)
-  if (mode === 'preview' && isTimed(profile())) {
-    put('degrees', deg(a))
-    const within = validHold(
-      profile(),
-      a,
-      { start: e.start, end: e.end },
-      e.joints === plank ? 90 - tilt(pts[0], pts[2]) : null,
-    )
-    put('cue', within ? 'Im Zielbereich · Bereit' : 'Zielbereich ' + e.start + '–' + e.end + '°')
-    return
-  }
-  if (mode === 'done') return
-  put('tag', '● ' + (side ? 'RECHTS' : 'LINKS') + ' · ' + (mode === 'run' ? 'LIVE' : 'KAMERA AN'))
   const incline = e.joints === plank ? 90 - tilt(pts[0], pts[2]) : null
-  if (mode === 'learn') {
-    lesson.sample(t, a, incline, isTimed(profile()) ? null : jointSample(p, side, w, h))
+  if (flow.mode === 'preview' && isTimed(id)) {
     put('degrees', deg(a))
-    put('cue', lesson.cue)
-    put('total', isTimed(profile()) ? num(lesson.seconds) : lesson.cycles.length + ' / 3')
-    if (lesson.result) endLesson(lesson.result)
-    return
-  }
-  if (mode !== 'run') {
-    if (mode === 'preview') put('degrees', deg(a))
-    put('cue', mode === 'done' ? 'Satz beendet · Auswertung unten' : 'Gelenke erkannt · Bereit')
-    return
-  }
-  if (isTimed(profile())) {
-    const seconds = selectedSlot()?.max || 25
-    const good = validHold(profile(), a, { start: e.start, end: e.end }, incline)
-    const held = holdClock.sample(t, good)
-    show(a, held >= seconds ? 4 : good ? 2 : 3, elapsed)
-    graphPoint(elapsed, a)
+    const within = validHold(id, a, { start: e.start, end: e.end }, incline)
     put(
       'cue',
-      held >= seconds
-        ? seconds + ' Sekunden erreicht'
-        : good
-          ? 'Zeit läuft'
-          : profile() === 'raiseHold'
-            ? 'Pause · Ziel ' + e.start + '–' + e.end + '°'
-            : 'Zeit pausiert · Körperlinie prüfen',
+      within ? 'Im Zielbereich · Bereit' : 'Zielbereich ' + e.start + '–' + e.end + '°',
     )
+    return
+  }
+  if (flow.mode === 'done') return
+  put(
+    'tag',
+    '● ' + (side ? 'RECHTS' : 'LINKS') + ' · ' + (flow.mode === 'run' ? 'LIVE' : 'KAMERA AN'),
+  )
+  if (flow.mode === 'learn') {
+    flow.lesson.sample(t, a, incline, isTimed(id) ? null : jointSample(p, side, w, h))
+    put('degrees', deg(a))
+    put('cue', flow.lesson.cue)
+    put('total', isTimed(id) ? num(flow.lesson.seconds) : flow.lesson.cycles.length + ' / 3')
+    if (flow.lesson.result) endLesson(flow.lesson.result)
+    return
+  }
+  if (flow.mode !== 'run') {
+    if (flow.mode === 'preview') put('degrees', deg(a))
+    put(
+      'cue',
+      flow.mode === 'done' ? 'Satz beendet · Auswertung unten' : 'Gelenke erkannt · Bereit',
+    )
+    return
+  }
+  if (isTimed(id)) {
+    const seconds = selectedSlot()?.max || 25
+    const good = validHold(id, a, { start: e.start, end: e.end }, incline)
+    const held = flow.holdClock.sample(t, good)
+    show(a, held >= seconds ? 4 : good ? 2 : 3, elapsed)
+    graphPoint(elapsed, a)
+    put('cue', holdCue(id, e, held, seconds, good))
     return
   }
   if (e.joints === torso) {
-    if (rest === null) {
-      baseline.push([t, a])
-      put('cue', 'Ausgangslage erfassen · kurz liegen bleiben')
-      if (t - baseline[0][0] < 0.8) return
-      rest = baseline.map((v) => v[1]).sort((a, b) => a - b)[Math.floor(baseline.length / 2)]
-    }
-    a = Math.max(0, a - rest)
+    if (flow.rest === null) put('cue', 'Ausgangslage erfassen · kurz liegen bleiben')
+    a = flow.relative(t, a)
+    if (a === null) return
   }
-  const smooth = counter.sample(elapsed, a, scale && visible(ref) ? ref.y * scale : null, forearm)
-  show(smooth, counter.stage, elapsed)
-  graphPoint(elapsed, smooth)
-  put(
-    'cue',
-    [
-      e.joints === torso
-        ? 'Kurz liegen bleiben'
-        : e.start < e.end
-          ? profile() === 'raise'
-            ? 'Arm unten kurz halten'
-            : 'Gebeugte Startposition kurz halten'
-          : 'Gestreckte Startposition kurz halten',
-      'Startposition erkannt',
-      e.first,
-      'Wendepunkt erreicht',
-      e.second,
-    ][counter.stage],
+  const smooth = flow.counter.sample(
+    elapsed,
+    a,
+    source.scale && visible(ref) ? ref.y * source.scale : null,
+    forearm,
   )
+  show(smooth, flow.counter.stage, elapsed)
+  graphPoint(elapsed, smooth)
+  put('cue', repCue(id, e, flow.counter.stage))
 }
 function finish() {
   const id = profile(),
     r = {
       id,
       slot: selectedSlot(),
-      band: [e.start, e.end],
-      planKey,
-      planTitle,
+      band: [flow.exercise.start, flow.exercise.end],
+      planKey: plan.key,
+      planTitle: plan.title,
       loadKey: loadKey(),
-      unit: selectedSlot()?.unit || (planKey === 'default' ? 'kg' : slots[0]?.unit || 'kg'),
+      unit: plan.unit(selectedSlot()),
       weight: weight.value === '' ? null : weight.valueAsNumber,
       end: Date.now(),
-      start: Date.now() - Math.round(1000 * (now() - started)),
-      side: side ?? ($('side').value === 'auto' ? null : Number($('side').value)),
-      duration: Math.max(0, now() - started),
-      reps: counter.reps,
-      lost: counter.lost,
-      count: isTimed(id) ? Math.floor(holdClock.seconds * 10) / 10 : counter.reps.length,
-      scale: !!scale,
-      tracking: seen >= started,
+      start: Date.now() - Math.round(1000 * (now() - flow.started)),
+      side: flow.side ?? ($('side').value === 'auto' ? null : Number($('side').value)),
+      duration: Math.max(0, now() - flow.started),
+      reps: flow.counter.reps,
+      lost: flow.counter.lost,
+      count: isTimed(id) ? Math.floor(flow.holdClock.seconds * 10) / 10 : flow.counter.reps.length,
+      scale: !!source.scale,
+      tracking: flow.seen >= flow.started,
     }
   r.detected = r.count
   r.include = r.count > 0
-  lastEnd = now()
+  flow.lastEnd = now()
   sets.push(r)
-  mode = 'done'
+  flow.mode = 'done'
   ui()
   put('clock', time(r.duration))
-  wake?.release().catch(() => {})
-  wake = null
+  source.wake?.release().catch(() => {})
+  source.wake = null
   $('report').hidden = false
   $('sets').add(
     new Option(
-      '#' + sets.length + ' · ' + e.name + (side === null ? '' : side ? ' · rechts' : ' · links'),
+      '#' +
+        sets.length +
+        ' · ' +
+        flow.exercise.name +
+        (flow.side === null ? '' : flow.side ? ' · rechts' : ' · links'),
       sets.length - 1,
     ),
   )
@@ -1178,110 +1016,33 @@ $('correct').onclick = () => {
   planView()
 }
 $('export').onclick = () => {
-  const rows = [
-    [
-      'Satz',
-      'Übung',
-      'Seite',
-      'Plangewicht',
-      'Gewicht',
-      'Gewichtseinheit',
-      'Dauer (s)',
-      'Gesamt',
-      'Einheit',
-      'Automatisch',
-      'Wdh. Nr.',
-      'Phase 1',
-      'Zeit 1 (s)',
-      'Phase 2',
-      'Zeit 2 (s)',
-      'Minimum (Grad)',
-      'Maximum (Grad)',
-      'Körperpunkt',
-      'Vertikaler Weg ca. (cm)',
-      'Unterarm zur Senkrechten unten (Grad)',
-    ],
-  ]
-  sets.forEach((r, i) => {
-    const v = exercises[r.id],
-      base = [
-        i + 1,
-        r.slot?.name || v.name,
-        r.side === null ? '' : r.side ? 'rechts' : 'links',
-        r.slot?.load || '',
-        String(r.weight ?? '').replace('.', ','),
-        r.unit,
-        num(r.duration),
-        String(r.count).replace('.', ','),
-        isTimed(r.id) ? 's' : 'Wdh.',
-        String(r.detected).replace('.', ','),
-      ]
-    if (!r.reps.length) rows.push(base.concat(Array(10).fill('')))
-    else
-      r.reps.forEach((b, j) =>
-        rows.push(
-          base.concat([
-            j + 1,
-            v.first,
-            num(b.first),
-            v.second,
-            num(b.second),
-            Math.round(b.min),
-            Math.round(b.max),
-            v.pathName,
-            b.path === null ? '' : num(b.path),
-            Number.isFinite(b.forearm) ? Math.round(b.forearm) : '',
-          ]),
-        ),
-      )
-  })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
-    new Blob(
-      [
-        '\uFEFF' +
-          rows
-            .map((row) =>
-              row
-                .map((value) => {
-                  const text = String(value)
-                  return (
-                    '"' + (/^[\s]*[=+@-]/.test(text) ? "'" : '') + text.replaceAll('"', '""') + '"'
-                  )
-                })
-                .join(';'),
-            )
-            .join('\r\n'),
-      ],
-      {
-        type: 'text/csv;charset=utf-8',
-      },
-    ),
+    new Blob([csvText(csvRows(sets))], {
+      type: 'text/csv;charset=utf-8',
+    }),
   )
   a.download = 'RepLens-' + new Date().toISOString().slice(0, 10) + '.csv'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 3000)
 }
-let holdClock = new HoldClock(),
-  baseline = [],
-  rest = null
 $('start').onclick = () => {
-  if (mode === 'run') {
+  if (flow.mode === 'run') {
     finish()
     if (!document.body.classList.contains('focusMode'))
       $('report').scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     return
   }
-  if (mode === 'count') {
-    mode = 'preview'
+  if (flow.mode === 'count') {
+    flow.mode = 'preview'
     ui()
     return
   }
-  if (finished() || (mode !== 'preview' && mode !== 'done')) return
+  if (finished() || (flow.mode !== 'preview' && flow.mode !== 'done')) return
   if (!weight.reportValidity()) return
   message()
-  mode = 'count'
-  deadline = now() + 5
+  flow.mode = 'count'
+  flow.deadline = now() + 5
   put('countdown', '5')
   setup()
   ui()
@@ -1304,49 +1065,44 @@ window.addEventListener('keydown', (ev) => {
 $('start').addEventListener('click', () => $('start').blur())
 function loop() {
   const t = now()
-  if (lastEnd && !$('rest').hidden) {
-    const elapsed = time(t - lastEnd)
+  if (flow.lastEnd && !$('rest').hidden) {
+    const elapsed = time(t - flow.lastEnd)
     if ($('restClock').textContent !== elapsed) {
       put('restClock', elapsed)
       put('focusRest', 'Pause ' + elapsed)
     }
   }
-  if (mode === 'learn') {
-    $('countdown').hidden = t >= deadline
-    if (t < deadline) put('countdown', Math.ceil(deadline - t))
-    if (t > deadline + 65) {
+  if (flow.mode === 'learn') {
+    $('countdown').hidden = t >= flow.deadline
+    if (t < flow.deadline) put('countdown', Math.ceil(flow.deadline - t))
+    if (t > flow.deadline + 65) {
       endLesson()
       message('Keine vollständige Messung. Kamera und Startposition prüfen und erneut versuchen.')
     }
   }
-  if (mode === 'count') {
-    if (t >= deadline) {
-      mode = 'run'
-      started = t
-      holdClock = new HoldClock()
-      baseline = []
-      rest = null
-      seen = -10
+  if (flow.mode === 'count') {
+    if (t >= flow.deadline) {
+      flow.begin(t)
       ui()
       navigator.wakeLock
         ?.request('screen')
         .then((lock) => {
-          if (mode === 'run') wake = lock
+          if (flow.mode === 'run') source.wake = lock
           else lock.release()
         })
         .catch(() => {})
-    } else put('countdown', Math.ceil(deadline - t))
+    } else put('countdown', Math.ceil(flow.deadline - t))
   }
-  if (stream && pose && mode !== 'loading' && t - lastProcess > 0.038) {
+  if (source.stream && source.pose && flow.mode !== 'loading' && t - source.lastProcess > 0.038) {
     try {
-      const serial = stream.canvas ? stream.serial : video.currentTime
-      if ((stream.canvas || video.readyState >= 2) && serial !== videoTime) {
-        videoTime = serial
-        lastProcess = t
+      const serial = source.stream.canvas ? source.stream.serial : video.currentTime
+      if ((source.stream.canvas || video.readyState >= 2) && serial !== source.videoTime) {
+        source.videoTime = serial
+        source.lastProcess = t
         const { image, width, height } = cameraFrame()
-        const p = pose.detectForVideo(image, performance.now()).landmarks[0]
+        const p = source.pose.detectForVideo(image, performance.now()).landmarks[0]
         track(p, t, width, height)
-      } else if (t - lastProcess > 1) {
+      } else if (t - source.lastProcess > 1) {
         track(null, t, layer.width, layer.height)
         put('cue', 'Kein aktuelles Kamerabild')
       }
@@ -1360,19 +1116,19 @@ function loop() {
 window.addEventListener('pagehide', () => {
   forgetServer()
   link.value = ''
-  if (stream || mode === 'loading') disconnect()
+  if (source.stream || flow.mode === 'loading') disconnect()
 })
 initReview(
   sets,
   () => {
     if (sets.length) report()
-    if (!active() && mode !== 'loading') ui()
+    if (!active() && flow.mode !== 'loading') ui()
   },
   () => {
-    lastEnd = null
+    flow.lastEnd = null
     $('sets').replaceChildren()
     $('report').hidden = true
-    previousSlot = ''
+    shownLoad = ''
     ex.onchange()
     $('training').scrollIntoView()
   },
@@ -1387,7 +1143,7 @@ $('bootNotice').hidden = true
 loop()
 
 function drawChart(t) {
-  drawGraph(t, chart, traces)
+  drawGraph(t, chart, flow.traces)
 }
 
 function report() {
