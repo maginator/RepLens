@@ -151,6 +151,9 @@ export async function streamCamera({
   }
   const stop = () => {
     if (child.exitCode === null && !child.killed) child.kill('SIGKILL')
+    // A paused stdout is never read to EOF, so 'close' would not follow the kill.
+    child.stdout.destroy()
+    release()
   }
   let timeout
   const reset = (ms) => {

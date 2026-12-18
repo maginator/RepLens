@@ -309,3 +309,39 @@ test('a chunk after the first-frame timeout neither crashes nor leaks the slot',
   assert.deepEqual(reply.raw.written, []);
   assert.equal(limiter.active, 0);
 });
+
+// Like a real ChildProcess: 'close' only follows once stdout has closed, so a paused stdout never closes.
+function realisticChild() {
+  const child = new EventEmitter();
+  child.stdout = new PassThrough();
+  child.exitCode = null;
+  child.killed = false;
+  child.stdout.once('close', () => setImmediate(() => child.emit('close')));
+  child.kill = () => {
+    child.killed = true;
+    child.exitCode = 0;
+    setImmediate(() => child.emit('exit'));
+  };
+  return child;
+}
+
+for (const [label, stop] of [
+  ['the stall timer', async () => new Promise((r) => setTimeout(r, 60))],
+  ['a client disconnect', async (reply) => reply.raw.emit('close')],
+]) {
+  test(`a paused stream stopped by ${label} frees its slot`, async () => {
+    const { streamCamera } = await import('../server/rtsp.js');
+    const child = realisticChild();
+    const reply = fakeReply({ full: true });
+    const limiter = { active: 0 };
+    await streamCamera({ link: LAN, open: () => child, limiter, reply, timeouts: { first: 20, between: 20 } });
+    child.stdout.write('a');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(child.stdout.isPaused(), true);
+    assert.equal(limiter.active, 1);
+    await stop(reply);
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(child.killed, true);
+    assert.equal(limiter.active, 0);
+  });
+}
