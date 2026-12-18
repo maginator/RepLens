@@ -167,3 +167,6 @@ vite.config.ts.timestamp-*
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Brainstorming mockups
+.superpowers/
