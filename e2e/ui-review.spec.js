@@ -32,7 +32,14 @@ test('plan offers compact automatic profiles and an open picker for unknown exer
   await expect(page.getByLabel('Bewegungsprofil für Special')).toBeVisible();
   const row = page.locator('#routine li').first();
   await expect(row.locator('select')).toBeHidden({ timeout: 5000 });
-  await row.getByRole('button', { name: /Ändern/ }).click();
+  const edit = row.getByRole('button', { name: /Ändern/ });
+  // Leave the button on a single line even beside a long translated profile.
+  expect(await edit.evaluate(button => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return range.getClientRects().length;
+  })).toBe(1);
+  await edit.click();
   await expect(row.locator('select')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.goto('/#/einstellungen/konto');

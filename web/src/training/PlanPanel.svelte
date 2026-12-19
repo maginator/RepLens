@@ -162,7 +162,7 @@
   .state progress { height: 4px; }
   .profile { margin: -6px 20px 14px 76px; }
   .match { display: flex; align-items: center; gap: 12px; color: var(--cyan); font-size: 13px; }
-  .match button { min-height: 32px; font-size: inherit; background: transparent; padding: 0 10px; }
+  .match button { flex: 0 0 auto; min-width: max-content; min-height: 32px; font-size: inherit; background: transparent; padding: 0 10px; }
   .match + div { margin-top: 8px; }
   .profile :global(select) { width: min(100%, 360px); min-height: 36px; font-size: 13px; color: var(--cyan); }
   @media (max-width: 650px) {
@@ -175,5 +175,6 @@
     .state { grid-area: 2 / 2; display: flex; align-items: center; flex-wrap: wrap; }
     .state progress { width: 50px; }
     .profile { margin: 0 12px 12px; }
+    .match { justify-content: space-between; }
   }
 </style>
