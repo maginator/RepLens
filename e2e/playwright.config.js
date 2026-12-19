@@ -32,9 +32,16 @@ export default defineConfig({
     { name: 'setup', testMatch: 'settings.spec.js', use: { browserName: 'chromium' } },
     {
       name: 'chromium',
-      testIgnore: ['settings.spec.js', 'insecure.spec.js'],
+      testIgnore: ['settings.spec.js', 'insecure.spec.js', 'english.spec.js'],
       dependencies: ['setup'],
       use: { browserName: 'chromium' },
+    },
+    {
+      // An English browser, after the German specs: they expect no account language.
+      name: 'english',
+      testMatch: 'english.spec.js',
+      dependencies: ['chromium'],
+      use: { browserName: 'chromium', locale: 'en-US' },
     },
     {
       name: 'insecure',
