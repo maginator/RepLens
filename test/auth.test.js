@@ -77,7 +77,7 @@ test('hashPassword uses scrypt format and verifies', async () => {
 test('prepareSetupCode logs exactly one line with the generated code', async (t) => {
   const { code, logged } = await setup(t);
   assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-  assert.deepEqual(logged, [`Einrichtungscode: ${code}`]);
+  assert.deepEqual(logged, [`Setup code: ${code} (valid until the account is created)`]);
 });
 
 test('setup requires the setup code and creates a session', async (t) => {

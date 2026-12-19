@@ -47,7 +47,7 @@ function originGuard(config) {
       if (!warned && !config.trustProxy && !config.publicUrl && request.headers['x-forwarded-proto']) {
         warned = true;
         request.log.warn(
-          'Anfrage abgelehnt: Origin passt nicht zur Adresse. Läuft RepLens hinter einem Reverse Proxy, setze REPLENS_TRUST_PROXY=true oder REPLENS_PUBLIC_URL.',
+          'Request rejected: the Origin does not match the address. If RepLens runs behind a reverse proxy, set REPLENS_TRUST_PROXY=true or REPLENS_PUBLIC_URL.',
         );
       }
       return reply.code(403).send({ error: 'origin' });

@@ -142,7 +142,7 @@ export function createOpenGym({ db, vault, config, deps = {}, drafts }) {
         // logged, never the address or the token.
         if (!(error instanceof VaultError) && !Number.isInteger(error?.status)) {
           const code = String(error?.cause?.code ?? error?.name ?? 'Error').slice(0, 64)
-          req.log.warn({ code }, `openGym-Anfrage fehlgeschlagen (${code}).`)
+          req.log.warn({ code }, `openGym request failed (${code}).`)
         }
         return sendError(reply, error)
       }

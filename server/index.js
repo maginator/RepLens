@@ -50,7 +50,7 @@ export async function main({ webRoot = fileURLToPath(new URL('../dist/web', impo
     await app.listen({ port: config.port, host: config.host });
   } catch (error) {
     app.log.error(
-      error.code === 'EADDRINUSE' ? `Port ${config.port} ist belegt. Wähle mit REPLENS_PORT einen anderen.` : error.message,
+      error.code === 'EADDRINUSE' ? `Port ${config.port} is in use. Choose another one with REPLENS_PORT.` : error.message,
     );
     db.close();
     process.exit(1);

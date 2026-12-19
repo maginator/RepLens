@@ -15,7 +15,7 @@ function decodeKey(text, source) {
   const trimmed = text.trim();
   const key = /^[A-Za-z0-9+/_-]+={0,2}$/.test(trimmed) ? Buffer.from(trimmed, 'base64') : Buffer.alloc(0);
   if (key.length !== KEY_BYTES) {
-    throw new Error(`${source} muss ${KEY_BYTES} Byte als Base64 enthalten.`);
+    throw new Error(`${source} must contain ${KEY_BYTES} bytes as Base64.`);
   }
   return key;
 }
@@ -34,12 +34,12 @@ export function loadSecretKey({ env, dataDir }) {
     chmodSync(file, 0o600);
     return key;
   }
-  return decodeKey(text, `Die Schlüsseldatei ${file}`);
+  return decodeKey(text, `The key file ${file}`);
 }
 
 export function createVault(key) {
   if (!Buffer.isBuffer(key) || key.length !== KEY_BYTES) {
-    throw new VaultError('Der Schlüssel muss 32 Byte lang sein.');
+    throw new VaultError('The key must be 32 bytes long.');
   }
   return {
     seal(plain) {
@@ -50,16 +50,16 @@ export function createVault(key) {
     },
     open(sealed) {
       const parts = typeof sealed === 'string' ? sealed.split('.') : [];
-      if (parts.length !== 3 || parts[0] !== 'v1') throw new VaultError('Unbekanntes Format.');
+      if (parts.length !== 3 || parts[0] !== 'v1') throw new VaultError('Unknown format.');
       const nonce = Buffer.from(parts[1], 'base64url');
       const body = Buffer.from(parts[2], 'base64url');
-      if (nonce.length !== 12 || body.length < 16) throw new VaultError('Unbekanntes Format.');
+      if (nonce.length !== 12 || body.length < 16) throw new VaultError('Unknown format.');
       try {
         const decipher = createDecipheriv('aes-256-gcm', key, nonce);
         decipher.setAuthTag(body.subarray(body.length - 16));
         return Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]).toString('utf8');
       } catch {
-        throw new VaultError('Entschlüsselung fehlgeschlagen.');
+        throw new VaultError('Decryption failed.');
       }
     },
   };

@@ -5,7 +5,7 @@ import { resetPassword } from './auth.js';
 
 const [command] = process.argv.slice(2);
 if (command !== 'reset-password') {
-  console.error('Verwendung: node server/cli.js reset-password');
+  console.error('Usage: node server/cli.js reset-password');
   process.exit(1);
 }
 
@@ -18,4 +18,4 @@ try {
 }
 const code = resetPassword(db);
 db.close();
-console.log(`Neuer Einrichtungscode: ${code}`);
+console.log(`New setup code: ${code}`);

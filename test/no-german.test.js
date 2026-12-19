@@ -41,3 +41,17 @@ test('no German text outside the catalogs', () => {
   }
   assert.deepEqual(found, [])
 })
+
+test('server messages are English', () => {
+  const found = []
+  for (const file of files(join(ROOT, 'server'))) {
+    const rel = relative(ROOT, file)
+    stripComments(readFileSync(file, 'utf8'))
+      .split('\n')
+      .forEach((line, i) => {
+        // The old compose placeholder is still rejected.
+        if (GERMAN.test(line) && !line.includes("'ÄNDERE-MICH'")) found.push(`${rel}:${i + 1}: ${line.trim().slice(0, 100)}`)
+      })
+  }
+  assert.deepEqual(found, [])
+})
