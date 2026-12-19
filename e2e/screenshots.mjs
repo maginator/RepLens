@@ -1,13 +1,13 @@
 // Writes docs/screenshots/<lang>/{training,plan,review,settings}.png for every complete language.
 // Builds and uses the e2e interface (scripted pose instead of the model) on a fresh server with its own data
-// directory and Chromium's fake camera. The camera picture itself is hidden: the images show
-// only the skeleton, the curve and the app, never a person or a real camera.
+// directory and Chromium's fake camera. Training uses an illustrated camera frame.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { illustrateSquat } from './squat-illustration.js';
 import { COMPLETE } from '../scripts/i18n-check.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,7 +15,7 @@ const PORT = 4389;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SETUP_CODE = 'SHOT-2345';
 const PASSWORD = 'screenshot-password';
-const VIEWPORT = { width: 1440, height: 900 };
+const VIEWPORT = { width: 1280, height: 850 };
 // The date shown on the training screen.
 const DAY = new Date('2026-12-14T18:30:00');
 
@@ -72,7 +72,7 @@ async function capture(browser, code) {
   const page = await context.newPage();
   await page.clock.setFixedTime(DAY);
   await page.addInitScript(() => {
-    // Only the skeleton and the curve: the fake camera picture stays invisible.
+    // Hide the fake camera's test chart and transient notices.
     document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style');
       style.textContent = '#screen video { visibility: hidden !important; } #message { display: none !important; }';
@@ -86,35 +86,46 @@ async function capture(browser, code) {
   await page.locator('#next').click();
   await page.locator('#webcam').click();
   await mode(page, 'preview');
-  await recordSet(page, 6);
+  await recordSet(page, 20.5);
   await page.keyboard.press('Space');
   await mode(page, 'done');
-  await recordSet(page, 4.6);
+  await recordSet(page, 6.6);
+  await page.evaluate(() => { window.__replensScreenshot = {}; });
+  await page.waitForFunction(() => window.__replensScreenshot.points);
+  await page.evaluate(illustrateSquat);
+  await page.waitForTimeout(250);
   await page.mouse.move(0, 0);
   await blur(page);
   // Starting a set scrolls the camera into view; the image shows the page from the top.
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: join(out, 'training.png') });
+  const screen = await page.locator('#screen').boundingBox();
+  await page.screenshot({ path: join(out, 'training.png'), fullPage: true,
+    clip: { x: 0, y: 0, width: VIEWPORT.width, height: Math.ceil(screen.y + screen.height + 16) } });
+  await page.evaluate(() => { delete window.__replensScreenshot; });
+  await page.waitForTimeout(14_000);
   await page.keyboard.press('Space');
   await mode(page, 'done');
 
   await page.goto(BASE + '/#/plan');
   await page.locator('#planbox').waitFor();
   await blur(page);
-  await page.screenshot({ path: join(out, 'plan.png') });
+  const plan = await page.locator('#planbox').boundingBox();
+  const second = await page.locator('#routine li').nth(1).boundingBox();
+  await page.screenshot({ path: join(out, 'plan.png'),
+    clip: { x: plan.x - 16, y: plan.y - 16, width: plan.width + 32, height: Math.ceil(second.y + second.height - plan.y + 20) } });
 
   await page.goto(BASE + '/#/');
   await page.locator('#reviewOpen').click();
   await page.locator('#reviewHeading').waitFor();
   await blur(page);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(out, 'review.png') });
+  await page.locator('#review').screenshot({ path: join(out, 'review.png') });
   await page.keyboard.press('Escape');
 
   await page.goto(BASE + '/#/einstellungen/konto');
   await page.locator('#height').waitFor();
   await blur(page);
-  await page.screenshot({ path: join(out, 'settings.png') });
+  await page.locator('.pageShell').screenshot({ path: join(out, 'settings.png') });
   await context.close();
 }
 

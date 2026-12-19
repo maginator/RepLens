@@ -88,7 +88,12 @@ export function formatDate(date, options) {
   return new Intl.DateTimeFormat(current, options).format(date)
 }
 
+export function validCsvFormat(csv) {
+  return [',', ';', '\t'].includes(csv?.separator) && ['.', ','].includes(csv?.decimal) && csv.separator !== csv.decimal
+}
+
 export function csvFormat() {
-  const csv = catalogs[current]._meta?.csv ?? catalogs[FALLBACK]._meta.csv
+  const preferred = catalogs[current]._meta?.csv
+  const csv = validCsvFormat(preferred) ? preferred : catalogs[FALLBACK]._meta.csv
   return { separator: csv.separator, decimal: csv.decimal }
 }

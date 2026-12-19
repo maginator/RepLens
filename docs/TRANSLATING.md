@@ -19,7 +19,7 @@ At the top of the file, `_meta` describes the language:
 ```
 
 - `name` is the language's own name. It appears in "Settings → Account → Language".
-- `csv.separator` and `csv.decimal` set how "All sets as CSV" writes numbers. Use what spreadsheet programs expect in that language: where the decimal mark is a comma, the separator is usually a semicolon.
+- `csv.separator` and `csv.decimal` set how "All sets as CSV" writes numbers. Omit the entire CSV object to use English defaults or supply both marks. The separator can be a comma, semicolon or tab and must differ from the decimal mark (period or comma).
 
 ## 3. Translate the texts
 
@@ -82,7 +82,7 @@ Only complete languages get screenshots. Once your catalog has no missing keys, 
 npm run screenshots
 ```
 
-The images land in `docs/screenshots/<code>/`.
+Training shows an illustrated squat from a simulated camera behind the real overlay. The images land in `docs/screenshots/<code>/`.
 
 ## 8. Open a pull request
 

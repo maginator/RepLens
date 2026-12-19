@@ -105,3 +105,8 @@ test('every key the code uses exists in English', async () => {
   walk(catalogs.en, '')
   assert.deepEqual((await codeKeys()).filter((key) => !english.has(key)), [])
 })
+
+test('partial CSV settings cannot corrupt numeric fields in a contributed locale', () => {
+  const { errors } = checkCatalogs({ ...catalogs, fr: { _meta: { name: 'Français', csv: { separator: ';' } } } })
+  assert.ok(errors.some((e) => e.includes('_meta.csv')))
+})

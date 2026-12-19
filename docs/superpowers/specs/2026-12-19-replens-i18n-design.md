@@ -24,7 +24,7 @@ Success: someone who does not speak German can install, set up and train with Re
 - Built-in exercise display texts are translated: name, camera guide, phase labels, path point name, and all sentences built in `shared/texts.js` (limits note, cues, personal calibration texts, report lines, help).
 - CSV export: column headers translated. German keeps semicolon separator and decimal comma; English uses comma separator and decimal point *(Vorschlag: spreadsheet apps in each locale expect this)*. BOM and the formula-injection guard stay.
 - Container logs and startup errors are English only (config errors, setup code banner, vault and database messages, log lines). Operators expect English logs and it makes them searchable.
-- English `README.md` with screenshots near the top and a short "What RepLens does" section. The current German README moves to `README.de.md`, updated to the same content. Both link to each other at the top.
+- English `README.md` with screenshots near the top and a Docker quick start. The German README mirrors the English one. Both link to each other at the top.
 - `docs/TRANSLATING.md` (English): how to add a language, file format, placeholders, plurals, running the check, how to test it in the app.
 - Reproducible screenshots: `npm run screenshots` writes `docs/screenshots/en/*.png` and `docs/screenshots/de/*.png`.
 - Version 0.6.0 *(Vorschlag)*.
@@ -86,17 +86,11 @@ Three ways were considered:
 - `web/src/training/report.js`, `DraftBar.svelte`, `ReviewDialog.svelte`, `TrainingView.svelte`: `toLocaleString('de-DE', …)` becomes the format helpers.
 - Server (`server/config.js`, `server/index.js`, `server/vault.js`, `server/db.js`, `server/tls.js`, `server/app.js` and log lines): messages in English. Tests that assert those messages change with them.
 
-### Language of stored and sent texts *(Vorschlag)*
+### Language of stored and displayed texts
 
-- Texts that are generated once and then stored or sent keep the language that was active when they were created. They are not re-rendered after a language switch. This covers:
-  - set labels (`web/src/training/record.js`);
-  - goal and load strings built by `planFromRoutine` (`je Seite`, `Körpergewicht`, `Variable Sätze`, fallback `Übung <id>`);
-  - anything else inside encrypted drafts;
-  - the workout name submitted to openGym.
-  
-  The data shape of plans and drafts does not change, so the draft recovery tests and the e2e recovery spec keep working. A language switch in the middle of a training is rare, and mixed labels in that one draft are acceptable.
-- The one exception is the display name of built-in exercises, which is translated at display time as described above, because the built-in plan is the first thing a new user sees.
-- Data from openGym (routine and exercise names, plan title) is passed through unchanged.
+- Recorded set labels and the workout name submitted to openGym keep their original wording. The draft format stays compatible.
+- The active plan renders goals, loads, built-in names and fallback exercise names using the current language. Names supplied by openGym stay unchanged.
+- Opening Settings ends a running set and disconnects the camera. Changing language keeps the plan, completed sets and unsaved account fields.
 
 ### Language preference *(Vorschlag)*
 
@@ -125,32 +119,16 @@ Three ways were considered:
 
 ### Screenshots
 
-- `npm run screenshots` runs a Playwright script (not part of `npm test` or `npm run e2e`) on the existing e2e infrastructure: built app from `dist/e2e`, mock openGym, scripted pose, fresh data directory.
-- Fixed viewport (1440 × 900, device scale factor 2), fixed clock (Playwright `page.clock`) so dates do not change between runs, dark theme as the app has today.
-- Shots per language:
-  - `training`: training screen during a set with skeleton and angle curve on a dark background.
-  - `plan`: plan with progress.
-  - `review`: review dialog with sets.
-  - `settings`: settings, account section.
-  - The exact framing is the builder's call.
-- Output: `docs/screenshots/<lang>/<name>.png`, committed. Every language in the catalog list that is marked complete gets screenshots.
-- The training shot shows only the skeleton, no camera image (owner's decision).
-- The script drives the app through the UI with the existing e2e helpers (setup and login, scripted webcam set as in `e2e/training.spec.js`, review with sets as in `e2e/review.spec.js`, mock openGym routine for the plan). No seeded data directory *(Vorschlag)*. If `page.clock` conflicts with the timer-driven set, the clock is fixed only for the shots where a date is visible.
+- `npm run screenshots` rebuilds the Playwright test app, uses a fresh data directory and records two scripted sets in the built-in plan. The viewport is 1280 × 850 at device scale factor 2 with a fixed date.
+- Each complete language gets four committed images under `docs/screenshots/<lang>/`. The training image shows an illustrated squat behind the real pose overlay and angle curve. The camera and movement are simulated.
+- The plan image includes progress and two complete exercises. The review image frames the dialog with recorded sets. The account image shows the language and height controls.
 
 ### README
 
-- `README.md` (English), in this order:
-  1. Title, one-line pitch, badges (license, container image).
-  2. Training screenshot.
-  3. "What RepLens does": counting reps and holds from the camera, local analysis, plans and syncing with openGym, IP cameras, self-hosting.
-  4. A small gallery of the other screenshots.
-  5. Quick start with Docker Compose, first start, HTTPS, environment variables, backup and restore, cameras, openGym, privacy, running without Docker, upgrading from the local version, development.
-  6. "Translating RepLens" (link to `docs/TRANSLATING.md`).
-  7. License and third-party notices.
-- `README.de.md`: the same structure in German, using the German screenshots. Both start with a language link line ("English | Deutsch").
-- The content is today's README, translated and brought up to date. No facts are added that the code does not support.
-- The English README links to German-only documents with a "(German)" marker *(Vorschlag)*.
-- The image badge points to `ghcr.io/maginator/replens`, the name the publishing workflow uses. The README states that the image is published by tagging a release (no public image exists yet).
+- Both languages open with a language switch, logo, short pitch, badges, training image and Docker Compose quick start from source.
+- The plan and review screenshots illustrate the workout steps. The section on measurement links to account settings and lists all 20 profiles.
+- Both versions explain draft recovery, language changes and privacy. The linked self-hosting guides cover installation, HTTPS, backup and restore, integration, migration, development and licensing.
+- Only advertise a registry download after the image is publicly available.
 
 ### Where things are left to the builder
 

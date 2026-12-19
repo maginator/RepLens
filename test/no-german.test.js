@@ -6,7 +6,7 @@ import { join, dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-// The name matcher and the fallback names of openGym exercise ids stand in for openGym data.
+// The name matcher recognises German openGym exercise names.
 const SKIP = new Set(['shared/plans.js'])
 
 function files(dir, out = []) {

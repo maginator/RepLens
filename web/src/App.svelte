@@ -101,7 +101,7 @@
 </script>
 
 <main>
-  <!-- A language switch renders everything again; the workout state lives above and stays. -->
+  <!-- Keep the workout and settings form state outside the translated shell. -->
   {#key ui.code}
   <InsecureBanner />
   <header class="appHeader">
@@ -162,9 +162,8 @@
       <Setup />
     {:else if view === 'login'}
       <Login />
-    {:else}
-      <Settings />
     {/if}
   {/if}
   {/key}
+  {#if view === 'settings'}<Settings />{/if}
 </main>

@@ -52,7 +52,6 @@
   let status = $state('');
   let total = $state('');
   let destinationText = $state('');
-  let credentialsText = $state(t('review.connect'));
 
   async function checkTarget() {
     checking = true;
@@ -70,9 +69,8 @@
   onMount(() => { if (!inSettings) void checkTarget(); });
 
   function describeTarget() {
-    credentials.open = !destination && !checking;
+    credentials.open = false;
     destinationText = checking ? t('review.checking') : destination ? t('review.target', { base: destination.base }) : t('review.noTarget');
-    credentialsText = t(destination ? 'review.changeAccess' : 'review.enterAccess');
   }
   function confirmTarget() {
     workout.destination = destination;
@@ -306,8 +304,8 @@
       <p>{t('review.changed', { base: workout.destination?.base ?? t('review.none') })}</p>
       <button id="confirmTarget" disabled={sending || checking} onclick={confirmTarget}>{t('review.confirmTarget')}</button>
     {/if}
-    <details id="credentials" bind:this={credentials}>
-      <summary id="credentialsText">{credentialsText}</summary>
+    <details id="credentials" bind:this={credentials} hidden={!destination || checking}>
+      <summary id="credentialsText">{t('review.changeAccess')}</summary>
       <p class="small">
         {t('gym.settingsBefore')}<a href="#/einstellungen/opengym" onclick={() => (open = false)}>{t('app.settings')}</a>{t('gym.settingsAfter')}
       </p>
@@ -316,8 +314,30 @@
   <p role="status" id="saveStatus">{status}</p>
   <div class="row">
     <button id="newSession" disabled={sending} onclick={startNew}>{t('training.newWorkout')}</button
-    ><button class="primary" id="sendWorkout" hidden={locked} disabled={blocked || sending || changed || checking || !!targetError} onclick={send}
+    >
+    {#if !locked && !checking && !targetError && !destination}
+      <a class="primary" href="#/einstellungen/opengym" onclick={() => (open = false)}>{t('review.connect')}</a>
+    {/if}
+    <button class="primary" id="sendWorkout" hidden={locked || !destination} disabled={blocked || sending || changed || checking || !!targetError} onclick={send}
       >{t('review.send')}</button
     >
   </div>
 </dialog>
+
+<style>
+  a.primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 11px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  a.primary:hover { background: #ff9979; }
+  @media (max-width: 650px) {
+    a.primary { font-size: 14px; }
+    #review > .row:last-child { flex-wrap: wrap; }
+  }
+</style>

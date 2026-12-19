@@ -1,4 +1,5 @@
 // Checks the translation catalogs. `npm run i18n:check` prints a report; tests use the functions.
+import { validCsvFormat } from '../shared/i18n.js'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -35,6 +36,8 @@ export function checkCatalogs(catalogs) {
   const english = flatten(catalogs.en)
   for (const [code, catalog] of Object.entries(catalogs)) {
     if (!catalog._meta?.name) errors.push(`${code}: _meta.name — missing`)
+    if (catalog._meta?.csv !== undefined && !validCsvFormat(catalog._meta.csv))
+      errors.push(`${code}: _meta.csv — choose a separator and a different decimal mark`)
     const keys = flatten(catalog)
     for (const [key, value] of keys) {
       if (typeof value !== 'string' && !isPlural(value)) {

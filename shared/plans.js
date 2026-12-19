@@ -68,37 +68,37 @@ export function scheduled(data, date = new Date()) {
 }
 const variants = new Map(
   [
-    ['0868', 'curl', 'Kabelzug-Curl'],
-    ['0166', 'hammer', 'Hammer-Curl am Kabelzug'],
-    ['0318', 'curl', 'Schrägbank-Curl'],
-    ['0297', 'curl', 'Konzentrationscurl'],
-    ['0085', 'rdl', 'Rumänisches Kreuzheben mit Langhantel'],
-    ['6552', 'rdl', 'Rumänisches Kreuzheben am Kabelzug'],
-    ['4861', 'rdl', 'Rumänisches Kreuzheben mit Kettlebell'],
-    ['0042', 'squat', 'Frontkniebeuge'],
-    ['3948', 'squat', 'Air Squat'],
-    ['0534', 'goblet', 'Goblet Squat mit Kettlebell'],
-    ['0047', 'bench', 'Schrägbankdrücken'],
-    ['0314', 'dbbench', 'Schrägbankdrücken mit Kurzhanteln'],
-    ['0091', 'seated', 'Schulterdrücken mit Langhantel im Sitzen'],
-    ['0861', 'row', 'Kabelrudern im Sitzen'],
-    ['1350', 'row', 'Rudern an der Maschine'],
-    ['1326', 'pull', 'Klimmzug im Untergriff'],
-    ['0283', 'push', 'Diamant-Liegestütz'],
-    ['0715', 'hold', 'Seitstütz'],
-    ['1470', 'hold', 'Seitlicher Plank'],
-    ['2135', 'front', 'Plank mit Zusatzgewicht'],
-    ['0178', 'raise', 'Seitheben am Kabelzug'],
-    ['0192', 'raise', 'Einarmiges Seitheben am Kabelzug'],
-    ['0355', 'raise', 'Einarmiges Seitheben'],
-    ['0396', 'raise', 'Seitheben im Sitzen'],
-    ['2234', 'raise', 'Seitheben im Stehen'],
-    ['0907', 'raise', 'Seitheben mit Band'],
-    ['0584', 'raise', 'Seitheben an der Maschine'],
-    ['2290', null, 'Bulgarian Split Squat mit Kurzhanteln'],
-    ['0781', null, 'Split Squat'],
-    ['2960', null, 'Split Squat mit Kurzhanteln'],
-  ].map(([id, profile, name]) => [id, { profile, name }]),
+    ['0868', 'curl', 'variants.id0868'],
+    ['0166', 'hammer', 'variants.id0166'],
+    ['0318', 'curl', 'variants.id0318'],
+    ['0297', 'curl', 'variants.id0297'],
+    ['0085', 'rdl', 'variants.id0085'],
+    ['6552', 'rdl', 'variants.id6552'],
+    ['4861', 'rdl', 'variants.id4861'],
+    ['0042', 'squat', 'variants.id0042'],
+    ['3948', 'squat', 'variants.id3948'],
+    ['0534', 'goblet', 'variants.id0534'],
+    ['0047', 'bench', 'variants.id0047'],
+    ['0314', 'dbbench', 'variants.id0314'],
+    ['0091', 'seated', 'variants.id0091'],
+    ['0861', 'row', 'variants.id0861'],
+    ['1350', 'row', 'variants.id1350'],
+    ['1326', 'pull', 'variants.id1326'],
+    ['0283', 'push', 'variants.id0283'],
+    ['0715', 'hold', 'variants.id0715'],
+    ['1470', 'hold', 'variants.id1470'],
+    ['2135', 'front', 'variants.id2135'],
+    ['0178', 'raise', 'variants.id0178'],
+    ['0192', 'raise', 'variants.id0192'],
+    ['0355', 'raise', 'variants.id0355'],
+    ['0396', 'raise', 'variants.id0396'],
+    ['2234', 'raise', 'variants.id2234'],
+    ['0907', 'raise', 'variants.id0907'],
+    ['0584', 'raise', 'variants.id0584'],
+    ['2290', null, 'variants.id2290'],
+    ['0781', null, 'variants.id0781'],
+    ['2960', null, 'variants.id2960'],
+  ].map(([id, profile, nameKey]) => [id, { profile, nameKey }]),
 )
 function byName(name) {
   const n = name
@@ -155,8 +155,7 @@ export function planFromRoutine(routine, unit, lookup = () => null) {
     const sets = e.sets
     const known = profiles.get(e.id)
     const variant = variants.get(e.id)
-    const name = e.name || variant?.name || exercises[known]?.name || t('plan.unnamed', { id: e.id })
-    const guess = known ? { profile: known } : variant || byName(name)
+    const guess = known ? { profile: known } : variant || byName(e.name || '')
     const proposed = timed && guess.profile === 'raise' ? 'raiseHold' : guess.profile
     const eligible = eligibleExercise(e, timed)
     const compatible = (id) => Object.hasOwn(exercises, id) && isTimed(id) === timed
@@ -176,17 +175,7 @@ export function planFromRoutine(routine, unit, lookup = () => null) {
       range,
       perSide: min === max ? perSide(max) : perSide(min) + '–' + perSide(max),
     }
-    const goal = e.complex
-      ? t('plan.goal.variable')
-      : !max
-        ? '–'
-        : t('plan.goal.' + (timed ? 'time' : 'reps') + (e.side ? 'PerSide' : ''), goalParams)
-    const load =
-      e.weight > 0
-        ? t('plan.load.weight', { weight: formatNumber(e.weight), unit })
-        : e.bodyweight
-          ? t('plan.load.bodyweight')
-          : '–'
+    const goalKey = 'plan.goal.' + (timed ? 'time' : 'reps') + (e.side ? 'PerSide' : '')
     return {
       key: 'slot-' + i,
       gymId: e.id,
@@ -206,13 +195,23 @@ export function planFromRoutine(routine, unit, lookup = () => null) {
       routineId: routine.id,
       dbLoad: e.dbLoad,
       profile,
-      name,
+      get name() {
+        if (e.name) return e.name
+        if (variant) return t(variant.nameKey)
+        return exercises[known]?.name || t('plan.unnamed', { id: e.id })
+      },
       sets,
       min: perSide(min),
       max: perSide(max),
       side: e.side,
-      goal,
-      load,
+      // An imported plan stays mounted across account language changes.
+      get goal() {
+        return e.complex ? t('plan.goal.variable') : max ? t(goalKey, goalParams) : '–'
+      },
+      get load() {
+        if (e.weight > 0) return t('plan.load.weight', { weight: formatNumber(e.weight), unit })
+        return e.bodyweight ? t('plan.load.bodyweight') : '–'
+      },
     }
   })
 }

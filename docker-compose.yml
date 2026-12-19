@@ -25,4 +25,4 @@ services:
 
 volumes:
   replens-data:
-    name: replens-data
+    name: ${REPLENS_VOLUME:-replens-data}

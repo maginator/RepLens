@@ -83,3 +83,34 @@ test('slot result and progress texts', () => {
     '2 Übungen · 1 mit Analyse · 1 ohne Analyse',
   )
 })
+
+test('applied routine follows locale changes without changing the source or progress', () => {
+  const plan = new PlanState()
+  const day = {
+    id: 'day', name: 'Saturday',
+    ex: [
+      { id: '0292', name: 'My row', sets: 2, repsMin: 16, reps: 24, side: true, weight: 5.5 },
+      { id: '0662', sets: 3, reps: 10, bodyweight: true },
+      { id: '0868', sets: 2, reps: 8 },
+    ],
+  }
+  plan.imported = { scope: 'server', unit: 'kg', routines: [day] }
+  plan.apply(day)
+  const [row, push, cable] = plan.slots
+  const sets = [{ slot: row, planKey: plan.key, side: 0, count: 10 }]
+  try {
+    assert.equal(row.load, '5,5 kg')
+    setLanguage('en')
+    assert.equal(row.goal, '2 × 16–24 · 8–12 per side')
+    assert.equal(row.load, '5.5 kg')
+    assert.equal(push.load, 'Body weight')
+    assert.equal(row.name, 'My row')
+    assert.equal(cable.name, 'Cable curl')
+    assert.equal(plan.info(sets, row), 'L 1/2 · R 0/2')
+  } finally {
+    setLanguage('de')
+  }
+  assert.equal(push.load, 'Körpergewicht')
+  assert.equal(cable.name, 'Kabelzug-Curl')
+  assert.match(row.goal, /je Seite/)
+})

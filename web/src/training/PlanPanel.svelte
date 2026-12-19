@@ -1,10 +1,11 @@
 <script>
   import { t } from '../../../shared/i18n.js';
   import Icon from '../components/Icon.svelte';
-  import { mappingPicker } from '../../../shared/preferences.js';
+  import { mappingPicker, profileLabel } from '../../../shared/preferences.js';
 
   let { title, imported, rows, progress, next, busy, connected, onStop, onImport, onSelect, onAssign } = $props();
 
+  let editing = $state.raw(null);
   const supported = $derived(rows.filter((row) => row.item.profile));
   const completed = $derived(supported.filter((row) => row.full).length);
   const picker = (item, disabled) => (cell) => {
@@ -67,7 +68,20 @@
           {#if item.profile}<Icon name="next" size={18} />{/if}
         </button>
         {#if item.eligible}
-          <div class="profile" {@attach picker(item, busy)}></div>
+          <div class="profile">
+            {#if item.automatic && !item.manual}
+              <div class="match">
+                <span>{t('mapping.auto', { name: profileLabel(item.automatic) })}</span>
+                <button disabled={busy} aria-expanded={editing === item}
+                  onclick={() => editing = editing === item ? null : item}>
+                  {editing === item ? t('common.close') : t('mapping.edit')}
+                </button>
+              </div>
+            {/if}
+            {#if !item.automatic || item.manual || editing === item}
+              <div {@attach picker(item, busy)}></div>
+            {/if}
+          </div>
         {/if}
       </li>
     {/each}
@@ -147,6 +161,9 @@
   .state { gap: 7px; font-size: 13px; }
   .state progress { height: 4px; }
   .profile { margin: -6px 20px 14px 76px; }
+  .match { display: flex; align-items: center; gap: 12px; color: var(--cyan); font-size: 13px; }
+  .match button { min-height: 32px; font-size: inherit; background: transparent; padding: 0 10px; }
+  .match + div { margin-top: 8px; }
   .profile :global(select) { width: min(100%, 360px); min-height: 36px; font-size: 13px; color: var(--cyan); }
   @media (max-width: 650px) {
     .summary { flex-direction: column; align-items: stretch; gap: 16px; padding: 16px; }
