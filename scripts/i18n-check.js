@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const CATEGORIES = new Set(['zero', 'one', 'two', 'few', 'many', 'other'])
 // Languages that ship and must be complete. Contributed ones may fall back to English.
-const COMPLETE = ['en', 'de']
+export const COMPLETE = ['en', 'de']
 
 const isPlural = (value) =>
   value && typeof value === 'object' && Object.keys(value).length > 0 &&
