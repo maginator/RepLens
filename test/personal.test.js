@@ -18,6 +18,9 @@ import {
   largestMotion,
 } from '../shared/calibration.js'
 import { buildWorkout } from '../server/workout.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 
 test('plan matches variants, flags ambiguous names, respects manual decisions and modes', () => {
   const r = {

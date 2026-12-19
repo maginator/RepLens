@@ -1,96 +1,72 @@
 // Display texts built from exercise profiles and set state. No DOM access.
 import { num, sec, deg } from './format.js'
 import { exercises, angleName, plank, torso, isTimed } from './exercises.js'
+import { slotName } from './plans.js'
+import { t, csvFormat } from './i18n.js'
 
-export function time(t) {
-  return [Math.floor(t / 60), Math.floor(t % 60)].map((n) => String(n).padStart(2, '0')).join(':')
+export function time(seconds) {
+  return [Math.floor(seconds / 60), Math.floor(seconds % 60)].map((n) => String(n).padStart(2, '0')).join(':')
 }
 
 // How the exercise is measured and counted, for the limits note under the camera.
 export function limitsText(id, e) {
-  if (e.joints === torso)
-    return (
-      'Gezählt wird eine Änderung der Rumpfneigung um ' +
-      e.end +
-      '° und eine Rückkehr auf höchstens ' +
-      e.start +
-      '° über der Ausgangslage.'
-    )
-  if (id === 'raiseHold')
-    return (
-      'Zeit im Bereich von ' +
-      e.start +
-      '° bis ' +
-      e.end +
-      '° zwischen Rumpf und Oberarm auf der gewählten Seite.'
-    )
-  if (e.joints === plank)
-    return (
-      'Haltezeit bei sichtbarer Schulter, Hüfte und Knöchel und einer Körperlinie ab ' +
-      e.start +
-      '° in annähernd waagerechter oder schräger Lage. Die Kamera kann nicht prüfen, ob der Körper abgestützt ist.'
-    )
-  return (
-    'Für ' +
-    e.name +
-    ' wird der Winkel am Gelenk „' +
-    angleName(e) +
-    '“ verwendet. Gezählt wird nach einem Wechsel von ' +
-    (e.start > e.end ? 'mindestens ' : 'höchstens ') +
-    e.start +
-    '° auf ' +
-    (e.start > e.end ? 'höchstens ' : 'mindestens ') +
-    e.end +
-    '° und wieder zurück.'
-  )
+  const params = { start: e.start, end: e.end, name: e.name, joint: angleName(e) }
+  if (e.joints === torso) return t('texts.limits.torso', params)
+  if (id === 'raiseHold') return t('texts.limits.raiseHold', params)
+  if (e.joints === plank) return t('texts.limits.plank', params)
+  return t(e.start > e.end ? 'texts.limits.down' : 'texts.limits.up', params)
 }
 
 // Texts of the live panel for profile id with exercise e, keyed by element id.
 export function exerciseTexts(id, e) {
   return {
-    countLabel: isTimed(id) ? 'Halten · s' : 'Wiederholungen',
+    countLabel: t(isTimed(id) ? 'texts.countHold' : 'texts.countReps'),
     title: e.name,
     joint: angleName(e),
     chartLabel:
       e.joints === torso
-        ? 'Rumpfneigung Δ'
+        ? t('texts.chartTorso')
         : e.joints === plank
-          ? 'Körperlinie'
-          : angleName(e) + 'winkel',
+          ? t('texts.chartPlank')
+          : t('texts.chartAngle', { joint: angleName(e) }),
     guide: e.guide,
     limits: limitsText(id, e),
     first: e.first,
     second: e.second,
-    pathlabel: e.pathName + ' ↕',
+    pathlabel: t('texts.path', { name: e.pathName }),
   }
 }
 
 // Labels of the phase strip; the live phase number is the 1-based index.
 export function phaseLabels(id, e) {
-  return isTimed(id) ? ['Bereit', 'Halten', 'Pause', 'Ziel'] : ['Start', e.first, 'Wende', e.second]
+  return isTimed(id)
+    ? [t('texts.phase.ready'), t('texts.phase.hold'), t('texts.phase.pause'), t('texts.phase.goal')]
+    : [t('texts.phase.start'), e.first, t('texts.phase.turn'), e.second]
 }
 
 export function tuneLabel(mode, id, e, personal) {
   return mode === 'learn'
-    ? 'Messung abbrechen'
+    ? t('texts.tune.cancel')
     : personal
-      ? 'Persönliches Profil · ' + e.start + (isTimed(id) ? '–' : '° → ') + e.end + '°'
-      : 'Bewegungsprofil · Kalibrieren'
+      ? t(isTimed(id) ? 'texts.tune.personalHold' : 'texts.tune.personalReps', { start: e.start, end: e.end })
+      : t('texts.tune.calibrate')
 }
 
 // Cue while a repetition set runs, by counter stage.
 export function repCue(id, e, stage) {
   return [
-    e.joints === torso
-      ? 'Kurz liegen bleiben'
-      : e.start < e.end
-        ? id === 'raise'
-          ? 'Arm unten kurz halten'
-          : 'Gebeugte Startposition kurz halten'
-        : 'Gestreckte Startposition kurz halten',
-    'Startposition erkannt',
+    t(
+      e.joints === torso
+        ? 'texts.cue.lie'
+        : e.start < e.end
+          ? id === 'raise'
+            ? 'texts.cue.armDown'
+            : 'texts.cue.bent'
+          : 'texts.cue.straight',
+    ),
+    t('texts.cue.start'),
     e.first,
-    'Wendepunkt erreicht',
+    t('texts.cue.turn'),
     e.second,
   ][stage]
 }
@@ -98,111 +74,77 @@ export function repCue(id, e, stage) {
 // Cue while a hold runs: held seconds against the target, good if in range now.
 export function holdCue(id, e, held, seconds, good) {
   return held >= seconds
-    ? seconds + ' Sekunden erreicht'
+    ? t('texts.hold.reached', { seconds })
     : good
-      ? 'Zeit läuft'
+      ? t('texts.hold.running')
       : id === 'raiseHold'
-        ? 'Pause · Ziel ' + e.start + '–' + e.end + '°'
-        : 'Zeit pausiert · Körperlinie prüfen'
+        ? t('texts.hold.raisePause', { start: e.start, end: e.end })
+        : t('texts.hold.paused')
 }
 
 export function loadLabel(unit, slot) {
-  return (
-    'Gewicht · ' +
-    unit +
-    (slot?.dbLoad === 'each' ? ' je Hantel' : slot?.dbLoad === 'total' ? ' gesamt' : '')
-  )
+  const key = slot?.dbLoad === 'each' ? 'each' : slot?.dbLoad === 'total' ? 'total' : 'plain'
+  return t('texts.load.' + key, { unit })
 }
 
 // Texts of the personal profile dialog, keyed by element id.
 // result: fresh measurement to review, saved: stored values, choice: side selector value.
 export function personalTexts({ id, e, choice, result, saved, connected }) {
   const timed = isTimed(id)
-  const sideName = { auto: 'Automatische Seite', 0: 'Links', 1: 'Rechts' }[choice]
+  const sideName = t('personal.side.' + { auto: 'auto', 0: 'left', 1: 'right' }[choice])
   const values = saved || { start: e.start, end: e.end }
-  const summary = timed
-    ? 'Haltebereich ' + deg(values.start) + ' – ' + deg(values.end)
-    : 'Zählschwellen ' + deg(values.start) + ' → ' + deg(values.end) + ' → ' + deg(values.start)
+  const range = { start: deg(values.start), end: deg(values.end) }
+  const summary = t(timed ? 'personal.holdRange' : 'personal.thresholds', range)
   const dominant = saved?.dominant
+  const kind = t('personal.kind.' + (result ? 'proposal' : saved ? 'personal' : 'standard'))
+  const extra = saved
+    ? timed
+      ? t('personal.heldThree')
+      : t('personal.repsThree', { from: deg(saved.from), to: deg(saved.to), tempo: sec(saved.tempo) })
+    : null
   return {
     personalName: e.name,
-    personalProfile: exercises[id].name + ' · ' + angleName(e) + ' · ' + sideName,
-    personalHeading: result ? 'Messung prüfen' : 'Bewegungsprofil',
-    personalValues:
-      (result ? 'Vorschlag' : saved ? 'Persönlich' : 'Standard') +
-      ' · ' +
-      summary +
-      (saved
-        ? timed
-          ? ' · 3 s gehalten'
-          : ' · 3 Wdh. von ' +
-            deg(saved.from) +
-            ' bis ' +
-            deg(saved.to) +
-            ' · typisches Tempo ' +
-            sec(saved.tempo)
-        : ''),
+    personalProfile: t('personal.profile', { name: exercises[id].name, joint: angleName(e), side: sideName }),
+    personalHeading: t(result ? 'personal.headingResult' : 'personal.heading'),
+    personalValues: [kind, summary, extra].filter(Boolean).join(' · '),
     personalHow: result
-      ? 'Übernehmen speichert die Schwellen für diese Übung und Seitenwahl auf dem RepLens-Server. Die Messung zählt nicht als Satz.'
-      : e.guide +
-        ' ' +
-        (timed
-          ? 'Nach dem Countdown die gewünschte Position drei Sekunden ruhig halten.'
-          : 'Nach dem Countdown die Startposition kurz halten. Dann drei gleichmäßige Wiederholungen mit Rückkehr zur Startposition ausführen.'),
+      ? t('personal.howResult')
+      : e.guide + ' ' + t(timed ? 'personal.howHold' : 'personal.howReps'),
     personalNote: result
-      ? (dominant
-          ? 'Größte sichtbare Winkeländerung im Bild bei ' +
-            dominant.name +
-            ' (ca. ' +
-            deg(dominant.range) +
-            '). '
-          : '') + 'Bei einem anderen Kamerawinkel erneut messen.'
+      ? (dominant ? t('personal.dominant', { name: dominant.name, range: deg(dominant.range) }) : '') +
+        t('personal.otherAngle')
       : !connected
-        ? 'Verbinde zuerst eine Kamera, um persönliche Werte zu messen.'
-        : 'Nach 5 Sekunden beginnt die Messung. Bei einem anderen Kamerawinkel erneut messen. Es werden nur Messwerte gespeichert.',
-    learn: result ? 'Wiederholen' : 'Messung starten · 5 s',
+        ? t('personal.connectFirst')
+        : t('personal.startsIn'),
+    learn: t(result ? 'personal.repeat' : 'personal.start'),
   }
 }
 
+const HEADERS = [
+  'set', 'exercise', 'side', 'planned', 'weight', 'weightUnit', 'duration', 'total', 'unit', 'detected',
+  'rep', 'phase1', 'time1', 'phase2', 'time2', 'min', 'max', 'point', 'path', 'forearm',
+]
+
 // Rows of the CSV export: header, then one row per repetition or per set without any.
+// Numbers use the decimal mark of the active language's CSV format.
 export function csvRows(sets) {
-  const rows = [
-    [
-      'Satz',
-      'Übung',
-      'Seite',
-      'Plangewicht',
-      'Gewicht',
-      'Gewichtseinheit',
-      'Dauer (s)',
-      'Gesamt',
-      'Einheit',
-      'Automatisch',
-      'Wdh. Nr.',
-      'Phase 1',
-      'Zeit 1 (s)',
-      'Phase 2',
-      'Zeit 2 (s)',
-      'Minimum (Grad)',
-      'Maximum (Grad)',
-      'Körperpunkt',
-      'Vertikaler Weg ca. (cm)',
-      'Unterarm zur Senkrechten unten (Grad)',
-    ],
-  ]
+  const { decimal } = csvFormat()
+  const dec = (x) => String(x ?? '').replace('.', decimal)
+  const one = (x) => x.toFixed(1).replace('.', decimal)
+  const rows = [HEADERS.map((key) => t('csv.head.' + key))]
   sets.forEach((r, i) => {
     const v = exercises[r.id],
       base = [
         i + 1,
-        r.slot?.name || v.name,
-        r.side === null ? '' : r.side ? 'rechts' : 'links',
+        r.slot ? slotName(r.slot) || v.name : v.name,
+        r.side === null ? '' : t(r.side ? 'csv.right' : 'csv.left'),
         r.slot?.load || '',
-        String(r.weight ?? '').replace('.', ','),
+        dec(r.weight),
         r.unit,
-        num(r.duration),
-        String(r.count).replace('.', ','),
-        isTimed(r.id) ? 's' : 'Wdh.',
-        String(r.detected).replace('.', ','),
+        one(r.duration),
+        dec(r.count),
+        t(isTimed(r.id) ? 'csv.seconds' : 'csv.reps'),
+        dec(r.detected),
       ]
     if (!r.reps.length) rows.push(base.concat(Array(10).fill('')))
     else
@@ -211,13 +153,13 @@ export function csvRows(sets) {
           base.concat([
             j + 1,
             v.first,
-            num(b.first),
+            one(b.first),
             v.second,
-            num(b.second),
+            one(b.second),
             Math.round(b.min),
             Math.round(b.max),
             v.pathName,
-            b.path === null ? '' : num(b.path),
+            b.path === null ? '' : one(b.path),
             Number.isFinite(b.forearm) ? Math.round(b.forearm) : '',
           ]),
         ),
@@ -226,8 +168,10 @@ export function csvRows(sets) {
   return rows
 }
 
-// Semicolon CSV with BOM for spreadsheet apps. Cells that could start a formula get a quote.
+// CSV with BOM for spreadsheet apps, separated as the active language's spreadsheets expect.
+// Cells that could start a formula get a quote.
 export function csvText(rows) {
+  const { separator } = csvFormat()
   return (
     '\uFEFF' +
     rows
@@ -237,7 +181,7 @@ export function csvText(rows) {
             const text = String(value)
             return '"' + (/^[\s]*[=+@-]/.test(text) ? "'" : '') + text.replaceAll('"', '""') + '"'
           })
-          .join(';'),
+          .join(separator),
       )
       .join('\r\n')
   )

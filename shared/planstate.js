@@ -1,14 +1,18 @@
 import { initialPlan } from './plans.js'
+import { t } from './i18n.js'
 import { resolveRoutine } from './preferences.js'
 
-export const defaultTitle = 'Einfacher Start'
+export const defaultTitle = () => t('plan.defaultTitle')
 
 // The training plan in use: its slots, the key that ties recorded sets to it and
 // the imported openGym routine it came from. app.js holds one instance.
 export class PlanState {
   slots = initialPlan
   key = 'default'
-  title = defaultTitle
+  // Title of the applied routine, or the default plan's title in the active language.
+  get title() {
+    return this.active ? this.active.routine.name : defaultTitle()
+  }
   active = null // { data, routine } of the applied openGym routine, null for the default plan
   imported = null // openGym data fetched in the dialog, not applied yet
   // Apply a routine of the imported data, or the default plan without one.
@@ -17,7 +21,6 @@ export class PlanState {
     this.active = routine ? { data, routine } : null
     this.slots = routine ? resolveRoutine(data, routine) : initialPlan
     this.key = routine ? JSON.stringify([data.scope, routine.id, data.unit, routine.ex]) : 'default'
-    this.title = routine ? routine.name : defaultTitle
   }
   // Re-resolve the active routine after a profile mapping changed.
   remap() {
@@ -55,35 +58,29 @@ export class PlanState {
 
 // Result column of a plan row. items are the counted sets, full whether all are done.
 export function slotResult(item, items, full) {
-  return !item.profile
-    ? 'Ohne Analyse'
-    : !full
-      ? 'Offen'
-      : items.every((r) => r.count >= item.max) && item.max !== item.min
-        ? 'Oberes Ziel erreicht'
-        : items.every((r) => r.count >= item.min)
-          ? 'Ziel erreicht'
-          : 'Unter Ziel'
+  return t(
+    'plan.status.' +
+      (!item.profile
+        ? 'noAnalysis'
+        : !full
+          ? 'open'
+          : items.every((r) => r.count >= item.max) && item.max !== item.min
+            ? 'upper'
+            : items.every((r) => r.count >= item.min)
+              ? 'reached'
+              : 'below'),
+  )
 }
 
 export function progressText(done, supported, total) {
-  return (
-    done +
-    ' / ' +
-    supported +
-    ' Übungen' +
-    (total > supported ? ' · ' + (total - supported) + ' ohne Analyse' : '')
-  )
+  return total > supported
+    ? t('plan.progressUnanalysed', { done, supported, unanalysed: total - supported })
+    : t('plan.progress', { done, supported })
 }
 
 // Summary of a routine in the openGym dialog.
 export function routineSummary(items) {
   const unsupported = items.filter((item) => !item.profile).length
-  return (
-    items.length +
-    ' Übungen · ' +
-    (items.length - unsupported) +
-    ' mit Analyse' +
-    (unsupported ? ' · ' + unsupported + ' ohne Analyse' : '')
-  )
+  const params = { total: items.length, analysed: items.length - unsupported, unanalysed: unsupported }
+  return t(unsupported ? 'plan.summaryUnanalysed' : 'plan.summary', params)
 }

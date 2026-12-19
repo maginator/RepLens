@@ -1,6 +1,7 @@
 import { exercises, isTimed } from './exercises.js'
 import { planFromRoutine, defaultId } from './plans.js'
 import { isPersonal } from './calibration.js'
+import { t } from './i18n.js'
 
 // Local-only. Never store the server token, stream URL, video or raw landmarks.
 export async function serverScope(base) {
@@ -65,21 +66,21 @@ export function personalSettings(scope, item, id, side) {
 export function mappingPicker(item, changed) {
   const picker = document.createElement('select')
   picker.className = 'mapping'
-  picker.setAttribute('aria-label', 'Bewegungsprofil für ' + item.name)
-  const label = (id) => (id === 'hold' ? 'Seitstütz' : exercises[id].name)
+  picker.setAttribute('aria-label', t('mapping.label', { name: item.name }))
+  const label = (id) => (id === 'hold' ? t('mapping.sidePlank') : exercises[id].name)
   picker.add(
     new Option(
       item.automatic
-        ? 'Auto · ' + label(item.automatic)
+        ? t('mapping.auto', { name: label(item.automatic) })
         : item.suggestion
-          ? 'Prüfen · ' + label(item.suggestion) + '?'
-          : 'Profil wählen …',
+          ? t('mapping.check', { name: label(item.suggestion) })
+          : t('mapping.choose'),
       '',
     ),
   )
   for (const id of Object.keys(exercises)) {
     if (isTimed(id) === item.timed)
-      picker.add(new Option((item.suggestion === id ? 'Vorschlag · ' : '') + label(id), id))
+      picker.add(new Option(item.suggestion === id ? t('mapping.suggestion', { name: label(id) }) : label(id), id))
   }
   picker.value = item.manual ? item.profile : ''
   picker.onchange = () => changed(picker.value)

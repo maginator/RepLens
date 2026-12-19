@@ -8,6 +8,9 @@ import {
   routineSummary,
 } from '../shared/planstate.js'
 import { initialPlan } from '../shared/plans.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 
 const routine = {
   id: 'r1',
@@ -21,7 +24,7 @@ const imported = { scope: 'srv', unit: 'lb', routines: [routine] }
 
 test('a new plan state is the default plan', () => {
   const plan = new PlanState()
-  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle, null])
+  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle(), null])
   assert.equal(plan.unit(undefined), 'kg')
   assert.equal(plan.scope(initialPlan[0]), 'local')
 })
@@ -39,7 +42,7 @@ test('apply sets slots, key, title and active routine together, and back', () =>
   assert.equal(plan.scope(plan.slots[0]), 'srv')
   assert.equal(plan.slot(plan.slots[1].key), plan.slots[1])
   plan.apply(undefined)
-  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle, null])
+  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle(), null])
 })
 
 test('completed counts sets of this plan and slot with a count, per side if needed', () => {

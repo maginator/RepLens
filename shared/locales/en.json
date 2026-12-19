@@ -1,7 +1,312 @@
 {
-  "_meta": { "name": "English", "csv": { "separator": ",", "decimal": "." } },
+  "_meta": {
+    "name": "English",
+    "csv": {
+      "separator": ",",
+      "decimal": "."
+    }
+  },
   "test": {
     "hello": "Hello {name}",
-    "sets": { "one": "{count} set", "other": "{count} sets" }
+    "sets": {
+      "one": "{count} set",
+      "other": "{count} sets"
+    }
+  },
+  "exercises": {
+    "goblet": {
+      "name": "Goblet squat with dumbbell",
+      "guide": "Film from the side. Keep hips, knees and feet in the frame the whole time.",
+      "first": "Lower",
+      "second": "Stand up",
+      "pathName": "Hip"
+    },
+    "dbbench": {
+      "name": "Dumbbell bench press",
+      "guide": "Film diagonally from the side. Both ends of the arm movement must be visible.",
+      "first": "Lower",
+      "second": "Press",
+      "pathName": "Wrist"
+    },
+    "dbrow": {
+      "name": "One-arm bent-over dumbbell row",
+      "guide": "Film from the side of the working arm. Finish each side, then switch sides.",
+      "first": "Pull",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "rdl": {
+      "name": "Romanian deadlift with dumbbells",
+      "guide": "Start upright. Film from the side at hip height so shoulder, hip and knee are visible.",
+      "first": "Lower",
+      "second": "Rise",
+      "pathName": "Wrist"
+    },
+    "seated": {
+      "name": "Seated dumbbell shoulder press",
+      "guide": "Film slightly diagonally from the front. Leave room from the shoulders to above the extended arms.",
+      "first": "Press",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "crunch": {
+      "name": "Floor crunch",
+      "guide": "Film from the side at floor level. Lie flat for one second at the start. Keep shoulder and hip clear.",
+      "first": "Raise",
+      "second": "Lower",
+      "pathName": "Shoulder"
+    },
+    "hold": {
+      "name": "Incline side plank with body weight",
+      "guide": "Film from the front, shoulder to foot in the frame. The clock runs while the body line is visible and roughly straight.",
+      "first": "Hold",
+      "second": "Pause",
+      "pathName": "Hip"
+    },
+    "hammer": {
+      "name": "Dumbbell hammer curl",
+      "guide": "Film from the side of the working arm. The grip is not detected. For curls with both arms, one arm is measured.",
+      "first": "Raise",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "front": {
+      "name": "Plank",
+      "guide": "Film from the side at floor level. Shoulder, hip and ankle must be visible.",
+      "first": "Hold",
+      "second": "Pause",
+      "pathName": "Hip"
+    },
+    "raise": {
+      "name": "Lateral raise",
+      "guide": "Film from the front. Start with the arm lowered. Keep hip, shoulder and elbow in the frame.",
+      "first": "Raise",
+      "second": "Lower",
+      "pathName": "Elbow"
+    },
+    "raiseHold": {
+      "name": "Lateral raise · hold",
+      "guide": "Film from the front. The clock runs while the visible upper arm stays in the target range to the torso.",
+      "first": "Hold",
+      "second": "Pause",
+      "pathName": "Elbow"
+    },
+    "curl": {
+      "name": "Biceps curls",
+      "guide": "Film from the side of the working arm. Keep shoulder, elbow and hand in the frame.",
+      "first": "Raise",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "squat": {
+      "name": "Squats",
+      "guide": "Film from the side. Hips, knees and feet must be visible the whole time.",
+      "first": "Lower",
+      "second": "Stand up",
+      "pathName": "Hip"
+    },
+    "push": {
+      "name": "Push-ups",
+      "guide": "Camera at the side, close to the floor. Capture the whole body in landscape format.",
+      "first": "Lower",
+      "second": "Press",
+      "pathName": "Shoulder"
+    },
+    "press": {
+      "name": "Shoulder press",
+      "guide": "Film slightly diagonally from the front. Leave room for the hands above the head.",
+      "first": "Press",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "bench": {
+      "name": "Bench press",
+      "guide": "Film diagonally from the side. Keep shoulder, elbow and wrist clearly visible.",
+      "first": "Lower",
+      "second": "Press",
+      "pathName": "Wrist"
+    },
+    "row": {
+      "name": "Rows",
+      "guide": "For bent-over rows, film from the side. Keep the nearer arm clear.",
+      "first": "Pull",
+      "second": "Lower",
+      "pathName": "Wrist"
+    },
+    "pull": {
+      "name": "Pull-ups",
+      "guide": "Film diagonally from the front. Keep the bar and both elbows in the frame.",
+      "first": "Pull",
+      "second": "Lower",
+      "pathName": "Shoulder"
+    },
+    "dip": {
+      "name": "Dips",
+      "guide": "Film from the side. The bar must not hide the elbow.",
+      "first": "Lower",
+      "second": "Press",
+      "pathName": "Shoulder"
+    },
+    "hinge": {
+      "name": "Deadlift",
+      "guide": "Film from the side at hip height. Counting starts in the lower position.",
+      "first": "Raise",
+      "second": "Lower",
+      "pathName": "Wrist"
+    }
+  },
+  "joints": {
+    "shoulder": "Shoulder",
+    "torso": "Torso tilt",
+    "plank": "Body line",
+    "elbow": "Elbow",
+    "hip": "Hip",
+    "knee": "Knee"
+  },
+  "plan": {
+    "defaultTitle": "Simple start",
+    "goal": {
+      "reps": "{sets} × {range}",
+      "time": "{sets} × {range} s",
+      "repsPerSide": "{sets} × {range} · {perSide} per side",
+      "timePerSide": "{sets} × {range} s per side",
+      "variable": "Variable sets"
+    },
+    "load": {
+      "weight": "{weight} {unit}",
+      "bodyweight": "Body weight"
+    },
+    "unnamed": "Exercise {id}",
+    "status": {
+      "noAnalysis": "No analysis",
+      "open": "Open",
+      "upper": "Upper target reached",
+      "reached": "Target reached",
+      "below": "Below target"
+    },
+    "progress": "{done} / {supported} exercises",
+    "progressUnanalysed": "{done} / {supported} exercises · {unanalysed} without analysis",
+    "summary": "{total} exercises · {analysed} with analysis",
+    "summaryUnanalysed": "{total} exercises · {analysed} with analysis · {unanalysed} without analysis"
+  },
+  "texts": {
+    "limits": {
+      "torso": "A repetition counts after the torso tilt changes by {end}° and returns to at most {start}° above the starting position.",
+      "raiseHold": "Time in the range of {start}° to {end}° between torso and upper arm on the selected side.",
+      "plank": "Hold time while shoulder, hip and ankle are visible and the body line is at least {start}° in a roughly horizontal or inclined position. The camera cannot check whether the body is supported.",
+      "down": "For {name} the angle at the joint \"{joint}\" is used. A repetition counts after a change from at least {start}° to at most {end}° and back.",
+      "up": "For {name} the angle at the joint \"{joint}\" is used. A repetition counts after a change from at most {start}° to at least {end}° and back."
+    },
+    "countHold": "Hold · s",
+    "countReps": "Repetitions",
+    "chartTorso": "Torso tilt Δ",
+    "chartPlank": "Body line",
+    "chartAngle": "{joint} angle",
+    "path": "{name} ↕",
+    "phase": {
+      "ready": "Ready",
+      "hold": "Hold",
+      "pause": "Pause",
+      "goal": "Target",
+      "start": "Start",
+      "turn": "Turn"
+    },
+    "tune": {
+      "cancel": "Cancel measurement",
+      "personalHold": "Personal profile · {start}–{end}°",
+      "personalReps": "Personal profile · {start}° → {end}°",
+      "calibrate": "Movement profile · Calibrate"
+    },
+    "cue": {
+      "lie": "Stay lying down briefly",
+      "armDown": "Hold the arm down briefly",
+      "bent": "Hold the bent start position briefly",
+      "straight": "Hold the straight start position briefly",
+      "start": "Start position detected",
+      "turn": "Turning point reached"
+    },
+    "hold": {
+      "reached": "{seconds} seconds reached",
+      "running": "Time running",
+      "raisePause": "Pause · target {start}–{end}°",
+      "paused": "Time paused · check body line"
+    },
+    "load": {
+      "plain": "Weight · {unit}",
+      "each": "Weight · {unit} per dumbbell",
+      "total": "Weight · {unit} total"
+    }
+  },
+  "personal": {
+    "side": {
+      "auto": "Automatic side",
+      "left": "Left",
+      "right": "Right"
+    },
+    "holdRange": "Hold range {start} – {end}",
+    "thresholds": "Count thresholds {start} → {end} → {start}",
+    "profile": "{name} · {joint} · {side}",
+    "headingResult": "Review measurement",
+    "heading": "Movement profile",
+    "kind": {
+      "proposal": "Proposal",
+      "personal": "Personal",
+      "standard": "Default"
+    },
+    "heldThree": "held for 3 s",
+    "repsThree": "3 reps from {from} to {to} · typical tempo {tempo}",
+    "howResult": "Apply stores the thresholds for this exercise and side choice on the RepLens server. The measurement does not count as a set.",
+    "howHold": "After the countdown, hold the desired position still for three seconds.",
+    "howReps": "After the countdown, hold the start position briefly. Then do three even repetitions, returning to the start position each time.",
+    "dominant": "Largest visible angle change in the picture at {name} (about {range}). ",
+    "otherAngle": "Measure again for a different camera angle.",
+    "connectFirst": "Connect a camera first to measure personal values.",
+    "startsIn": "The measurement starts after 5 seconds. Measure again for a different camera angle. Only measurements are stored.",
+    "repeat": "Repeat",
+    "start": "Start measurement · 5 s"
+  },
+  "calibration": {
+    "hold": "Hold · {seconds} / 3 s",
+    "holdStill": "Hold the target position still · {seconds} / 3 s",
+    "startStill": "Hold the start position still · {count} / 3",
+    "finish": "Finish the movement and return · {count} / 3",
+    "begin": "Start a repetition · {count} / 3",
+    "uneven": "Uneven · start again · {instruction}"
+  },
+  "mapping": {
+    "label": "Movement profile for {name}",
+    "auto": "Auto · {name}",
+    "check": "Check · {name}?",
+    "choose": "Choose profile …",
+    "suggestion": "Suggested · {name}",
+    "sidePlank": "Side plank"
+  },
+  "csv": {
+    "head": {
+      "set": "Set",
+      "exercise": "Exercise",
+      "side": "Side",
+      "planned": "Planned weight",
+      "weight": "Weight",
+      "weightUnit": "Weight unit",
+      "duration": "Duration (s)",
+      "total": "Total",
+      "unit": "Unit",
+      "detected": "Detected",
+      "rep": "Rep no.",
+      "phase1": "Phase 1",
+      "time1": "Time 1 (s)",
+      "phase2": "Phase 2",
+      "time2": "Time 2 (s)",
+      "min": "Minimum (degrees)",
+      "max": "Maximum (degrees)",
+      "point": "Body point",
+      "path": "Vertical path approx. (cm)",
+      "forearm": "Forearm to vertical at bottom (degrees)"
+    },
+    "right": "right",
+    "left": "left",
+    "reps": "reps",
+    "seconds": "s"
   }
 }

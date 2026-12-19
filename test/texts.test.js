@@ -14,6 +14,11 @@ import {
   csvRows,
   csvText,
 } from '../shared/texts.js'
+import { num } from '../shared/format.js'
+import { initialPlan, slotName } from '../shared/plans.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 
 test('time shows minutes and seconds', () => {
   assert.equal(time(0), '00:00')
@@ -160,4 +165,48 @@ test('CSV export has one row per repetition and guards formula cells', () => {
   const text = csvText([['a"b', '=SUM(A1)', ' -1', 3]])
   assert.equal(text, '\uFEFF"a""b";"\'=SUM(A1)";"\' -1";"3"')
   assert.equal(csvText([[1], [2]]).split('\r\n').length, 2)
+})
+
+test('english texts', () => {
+  setLanguage('en')
+  assert.equal(exercises.goblet.name, 'Goblet squat with dumbbell')
+  assert.match(limitsText('curl', exercises.curl), /^For .+ the angle at the joint "Elbow" is used\./)
+  assert.equal(num(12.5), '12.5')
+  assert.equal(csvText([['Exercise', 12.5]]), '\uFEFF"Exercise","12.5"')
+  setLanguage('de')
+})
+
+test('german csv keeps semicolon and decimal comma', () => {
+  setLanguage('de')
+  assert.equal(csvText([['Übung', '12,5']]), '\uFEFF"Übung";"12,5"')
+})
+
+test('every exercise has every text in every complete language', () => {
+  for (const code of ['en', 'de']) {
+    setLanguage(code)
+    for (const [id, e] of Object.entries(exercises))
+      for (const f of ['name', 'guide', 'first', 'second', 'pathName'])
+        assert.ok(e[f] && !e[f].startsWith('exercises.'), code + ' ' + id + ' ' + f)
+  }
+  setLanguage('de')
+})
+
+test('built-in plan names follow the language, openGym names do not', () => {
+  setLanguage('en')
+  assert.equal(slotName(initialPlan[0]), exercises[initialPlan[0].profile].name)
+  assert.equal(initialPlan[0].name, 'Goblet squat with dumbbell')
+  setLanguage('de')
+  assert.equal(slotName(initialPlan[0]), 'Goblet-Kniebeuge mit Kurzhantel')
+  assert.equal(slotName({ ...initialPlan[0], name: 'Alt' }), 'Goblet-Kniebeuge mit Kurzhantel')
+  assert.equal(slotName({ name: 'Bench Press', profile: 'bench' }), 'Bench Press')
+})
+
+test('english csv rows use english headers and decimal points', () => {
+  setLanguage('en')
+  const rows = csvRows([{ id: 'curl', side: 1, weight: 7.5, unit: 'kg', duration: 12.25, count: 8, detected: 8, reps: [] }])
+  assert.equal(rows[0][0], 'Set')
+  assert.equal(rows[1][2], 'right')
+  assert.equal(rows[1][4], '7.5')
+  assert.equal(rows[1][8], 'reps')
+  setLanguage('de')
 })

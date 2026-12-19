@@ -1,4 +1,5 @@
 import { plan, exercises, goal, weight, isTimed } from './exercises.js'
+import { t, formatNumber } from './i18n.js'
 export const profiles = new Map(
   Object.entries({
     '0463': 'front',
@@ -27,20 +28,32 @@ export const profiles = new Map(
 )
 export const defaultId = (id) =>
   id === 'raiseHold' ? '0334' : [...profiles].find(([, profile]) => profile === id)?.[0]
-export const initialPlan = Object.entries(plan).map(([id, e]) => ({
-  key: id,
-  gymId: defaultId(id),
-  unit: 'kg',
-  weight: e.weight ?? 0,
-  name: e.name,
-  profile: id,
-  sets: 2,
-  min: e.min,
-  max: e.max,
-  side: id === 'dbrow',
-  goal: goal(id),
-  load: weight(id),
-}))
+// The built-in plan. name, goal and load follow the active language; copies keep the
+// text of the moment they were made (as stored drafts do).
+export const initialPlan = Object.entries(plan).map(([id, e]) =>
+  Object.defineProperties(
+    {
+      key: id,
+      gymId: defaultId(id),
+      unit: 'kg',
+      weight: e.weight ?? 0,
+      profile: id,
+      builtin: true,
+      sets: 2,
+      min: e.min,
+      max: e.max,
+      side: id === 'dbrow',
+    },
+    {
+      name: { get: () => exercises[id].name, enumerable: true },
+      goal: { get: () => goal(id), enumerable: true },
+      load: { get: () => weight(id), enumerable: true },
+    },
+  ),
+)
+// Display name of a plan entry: built-in exercises in the active language, others as stored.
+export const slotName = (item) =>
+  item.builtin && Object.hasOwn(exercises, item.profile) ? exercises[item.profile].name : item.name
 export function scheduled(data, date = new Date()) {
   const day = [
     date.getFullYear(),
@@ -138,7 +151,7 @@ export function planFromRoutine(routine, unit, lookup = () => null) {
     const sets = e.sets
     const known = profiles.get(e.id)
     const variant = variants.get(e.id)
-    const name = e.name || variant?.name || exercises[known]?.name || 'Übung ' + e.id
+    const name = e.name || variant?.name || exercises[known]?.name || t('plan.unnamed', { id: e.id })
     const guess = known ? { profile: known } : variant || byName(name)
     const proposed = timed && guess.profile === 'raise' ? 'raiseHold' : guess.profile
     const eligible = eligibleExercise(e, timed)
@@ -154,26 +167,21 @@ export function planFromRoutine(routine, unit, lookup = () => null) {
           : guess.suggestion
         : null
     const range = min === max ? String(max) : min + '–' + max
+    const goalParams = {
+      sets: sets || '–',
+      range,
+      perSide: min === max ? perSide(max) : perSide(min) + '–' + perSide(max),
+    }
     const goal = e.complex
-      ? 'Variable Sätze'
+      ? t('plan.goal.variable')
       : !max
         ? '–'
-        : (sets || '–') +
-          ' × ' +
-          range +
-          (timed ? ' s' : '') +
-          (e.side
-            ? timed
-              ? ' je Seite'
-              : ' · ' +
-                (min === max ? perSide(max) : perSide(min) + '–' + perSide(max)) +
-                ' je Seite'
-            : '')
+        : t('plan.goal.' + (timed ? 'time' : 'reps') + (e.side ? 'PerSide' : ''), goalParams)
     const load =
       e.weight > 0
-        ? String(e.weight).replace('.', ',') + ' ' + unit
+        ? t('plan.load.weight', { weight: formatNumber(e.weight), unit })
         : e.bodyweight
-          ? 'Körpergewicht'
+          ? t('plan.load.bodyweight')
           : '–'
     return {
       key: 'slot-' + i,

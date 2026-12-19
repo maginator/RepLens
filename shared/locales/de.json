@@ -1,7 +1,312 @@
 {
-  "_meta": { "name": "Deutsch", "csv": { "separator": ";", "decimal": "," } },
+  "_meta": {
+    "name": "Deutsch",
+    "csv": {
+      "separator": ";",
+      "decimal": ","
+    }
+  },
   "test": {
     "hello": "Hallo {name}",
-    "sets": { "one": "{count} Satz", "other": "{count} Sätze" }
+    "sets": {
+      "one": "{count} Satz",
+      "other": "{count} Sätze"
+    }
+  },
+  "exercises": {
+    "goblet": {
+      "name": "Goblet-Kniebeuge mit Kurzhantel",
+      "guide": "Von der Seite filmen. Hüfte, Knie und Füße durchgehend im Bild halten.",
+      "first": "Senken",
+      "second": "Aufstehen",
+      "pathName": "Hüfte"
+    },
+    "dbbench": {
+      "name": "Bankdrücken mit Kurzhanteln",
+      "guide": "Schräg von der Seite filmen. Beide Enden der Armbewegung müssen sichtbar sein.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Handgelenk"
+    },
+    "dbrow": {
+      "name": "Einarmiges vorgebeugtes Rudern mit Kurzhantel",
+      "guide": "Seitlich zum arbeitenden Arm filmen. Nach jeder Seite beenden und die Seite wechseln.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "rdl": {
+      "name": "Rumänisches Kreuzheben mit Kurzhanteln",
+      "guide": "Aufrecht beginnen. Seitlich auf Hüfthöhe filmen, sodass Schulter, Hüfte und Knie sichtbar sind.",
+      "first": "Senken",
+      "second": "Aufrichten",
+      "pathName": "Handgelenk"
+    },
+    "seated": {
+      "name": "Sitzendes Schulterdrücken mit Kurzhanteln",
+      "guide": "Leicht schräg von vorne filmen. Von der Schulter bis über die gestreckten Arme Platz lassen.",
+      "first": "Drücken",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "crunch": {
+      "name": "Crunch am Boden",
+      "guide": "Seitlich auf Bodenhöhe filmen. Zu Beginn eine Sekunde flach liegen. Schulter und Hüfte freihalten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Schulter"
+    },
+    "hold": {
+      "name": "Schräger Seitstütz mit Körpergewicht",
+      "guide": "Von vorn filmen, Schulter bis Fuß im Bild. Die Uhr zählt bei sichtbarer, annähernd gerader Körperlinie.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Hüfte"
+    },
+    "hammer": {
+      "name": "Hammer-Curl mit Kurzhantel",
+      "guide": "Seitlich zum arbeitenden Arm filmen. Griffart wird nicht erkannt. Bei parallelen Curls einen Arm auswerten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "front": {
+      "name": "Plank",
+      "guide": "Seitlich auf Bodenhöhe filmen. Schulter, Hüfte und Knöchel müssen sichtbar sein.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Hüfte"
+    },
+    "raise": {
+      "name": "Seitheben",
+      "guide": "Frontal filmen. Mit abgesenktem Arm beginnen. Hüfte, Schulter und Ellbogen im Bild halten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Ellbogen"
+    },
+    "raiseHold": {
+      "name": "Seitheben · halten",
+      "guide": "Frontal filmen. Die Uhr läuft, solange der sichtbare Oberarm im Zielbereich zum Rumpf bleibt.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Ellbogen"
+    },
+    "curl": {
+      "name": "Bizepscurls",
+      "guide": "Seitlich zum arbeitenden Arm. Schulter, Ellbogen und Hand im Bild halten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "squat": {
+      "name": "Kniebeugen",
+      "guide": "Von der Seite filmen. Hüfte, Knie und Füße müssen durchgehend sichtbar sein.",
+      "first": "Senken",
+      "second": "Aufstehen",
+      "pathName": "Hüfte"
+    },
+    "push": {
+      "name": "Liegestütze",
+      "guide": "Kamera seitlich auf Bodennähe. Den ganzen Körper im Querformat erfassen.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Schulter"
+    },
+    "press": {
+      "name": "Schulterdrücken",
+      "guide": "Leicht schräg von vorn filmen. Platz für die Hände über dem Kopf lassen.",
+      "first": "Drücken",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "bench": {
+      "name": "Bankdrücken",
+      "guide": "Schräg von der Seite filmen. Schulter, Ellbogen und Handgelenk frei sichtbar halten.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Handgelenk"
+    },
+    "row": {
+      "name": "Rudern",
+      "guide": "Für vorgebeugtes Rudern seitlich filmen. Den näheren Arm freihalten.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "pull": {
+      "name": "Klimmzüge",
+      "guide": "Schräg von vorne filmen. Die Stange und beide Ellbogen im Bild halten.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Schulter"
+    },
+    "dip": {
+      "name": "Dips",
+      "guide": "Von der Seite filmen. Der Holm darf den Ellbogen nicht verdecken.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Schulter"
+    },
+    "hinge": {
+      "name": "Kreuzheben",
+      "guide": "Seitlich auf Hüfthöhe filmen. Die Zählung beginnt in der unteren Position.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    }
+  },
+  "joints": {
+    "shoulder": "Schulter",
+    "torso": "Rumpfneigung",
+    "plank": "Körperlinie",
+    "elbow": "Ellbogen",
+    "hip": "Hüfte",
+    "knee": "Knie"
+  },
+  "plan": {
+    "defaultTitle": "Einfacher Start",
+    "goal": {
+      "reps": "{sets} × {range}",
+      "time": "{sets} × {range} s",
+      "repsPerSide": "{sets} × {range} · {perSide} je Seite",
+      "timePerSide": "{sets} × {range} s je Seite",
+      "variable": "Variable Sätze"
+    },
+    "load": {
+      "weight": "{weight} {unit}",
+      "bodyweight": "Körpergewicht"
+    },
+    "unnamed": "Übung {id}",
+    "status": {
+      "noAnalysis": "Ohne Analyse",
+      "open": "Offen",
+      "upper": "Oberes Ziel erreicht",
+      "reached": "Ziel erreicht",
+      "below": "Unter Ziel"
+    },
+    "progress": "{done} / {supported} Übungen",
+    "progressUnanalysed": "{done} / {supported} Übungen · {unanalysed} ohne Analyse",
+    "summary": "{total} Übungen · {analysed} mit Analyse",
+    "summaryUnanalysed": "{total} Übungen · {analysed} mit Analyse · {unanalysed} ohne Analyse"
+  },
+  "texts": {
+    "limits": {
+      "torso": "Gezählt wird eine Änderung der Rumpfneigung um {end}° und eine Rückkehr auf höchstens {start}° über der Ausgangslage.",
+      "raiseHold": "Zeit im Bereich von {start}° bis {end}° zwischen Rumpf und Oberarm auf der gewählten Seite.",
+      "plank": "Haltezeit bei sichtbarer Schulter, Hüfte und Knöchel und einer Körperlinie ab {start}° in annähernd waagerechter oder schräger Lage. Die Kamera kann nicht prüfen, ob der Körper abgestützt ist.",
+      "down": "Für {name} wird der Winkel am Gelenk „{joint}“ verwendet. Gezählt wird nach einem Wechsel von mindestens {start}° auf höchstens {end}° und wieder zurück.",
+      "up": "Für {name} wird der Winkel am Gelenk „{joint}“ verwendet. Gezählt wird nach einem Wechsel von höchstens {start}° auf mindestens {end}° und wieder zurück."
+    },
+    "countHold": "Halten · s",
+    "countReps": "Wiederholungen",
+    "chartTorso": "Rumpfneigung Δ",
+    "chartPlank": "Körperlinie",
+    "chartAngle": "{joint}winkel",
+    "path": "{name} ↕",
+    "phase": {
+      "ready": "Bereit",
+      "hold": "Halten",
+      "pause": "Pause",
+      "goal": "Ziel",
+      "start": "Start",
+      "turn": "Wende"
+    },
+    "tune": {
+      "cancel": "Messung abbrechen",
+      "personalHold": "Persönliches Profil · {start}–{end}°",
+      "personalReps": "Persönliches Profil · {start}° → {end}°",
+      "calibrate": "Bewegungsprofil · Kalibrieren"
+    },
+    "cue": {
+      "lie": "Kurz liegen bleiben",
+      "armDown": "Arm unten kurz halten",
+      "bent": "Gebeugte Startposition kurz halten",
+      "straight": "Gestreckte Startposition kurz halten",
+      "start": "Startposition erkannt",
+      "turn": "Wendepunkt erreicht"
+    },
+    "hold": {
+      "reached": "{seconds} Sekunden erreicht",
+      "running": "Zeit läuft",
+      "raisePause": "Pause · Ziel {start}–{end}°",
+      "paused": "Zeit pausiert · Körperlinie prüfen"
+    },
+    "load": {
+      "plain": "Gewicht · {unit}",
+      "each": "Gewicht · {unit} je Hantel",
+      "total": "Gewicht · {unit} gesamt"
+    }
+  },
+  "personal": {
+    "side": {
+      "auto": "Automatische Seite",
+      "left": "Links",
+      "right": "Rechts"
+    },
+    "holdRange": "Haltebereich {start} – {end}",
+    "thresholds": "Zählschwellen {start} → {end} → {start}",
+    "profile": "{name} · {joint} · {side}",
+    "headingResult": "Messung prüfen",
+    "heading": "Bewegungsprofil",
+    "kind": {
+      "proposal": "Vorschlag",
+      "personal": "Persönlich",
+      "standard": "Standard"
+    },
+    "heldThree": "3 s gehalten",
+    "repsThree": "3 Wdh. von {from} bis {to} · typisches Tempo {tempo}",
+    "howResult": "Übernehmen speichert die Schwellen für diese Übung und Seitenwahl auf dem RepLens-Server. Die Messung zählt nicht als Satz.",
+    "howHold": "Nach dem Countdown die gewünschte Position drei Sekunden ruhig halten.",
+    "howReps": "Nach dem Countdown die Startposition kurz halten. Dann drei gleichmäßige Wiederholungen mit Rückkehr zur Startposition ausführen.",
+    "dominant": "Größte sichtbare Winkeländerung im Bild bei {name} (ca. {range}). ",
+    "otherAngle": "Bei einem anderen Kamerawinkel erneut messen.",
+    "connectFirst": "Verbinde zuerst eine Kamera, um persönliche Werte zu messen.",
+    "startsIn": "Nach 5 Sekunden beginnt die Messung. Bei einem anderen Kamerawinkel erneut messen. Es werden nur Messwerte gespeichert.",
+    "repeat": "Wiederholen",
+    "start": "Messung starten · 5 s"
+  },
+  "calibration": {
+    "hold": "Halten · {seconds} / 3 s",
+    "holdStill": "Zielposition ruhig halten · {seconds} / 3 s",
+    "startStill": "Startposition ruhig halten · {count} / 3",
+    "finish": "Bewegung beenden und zurück · {count} / 3",
+    "begin": "Wiederholung beginnen · {count} / 3",
+    "uneven": "Ungleichmäßig · erneut starten · {instruction}"
+  },
+  "mapping": {
+    "label": "Bewegungsprofil für {name}",
+    "auto": "Auto · {name}",
+    "check": "Prüfen · {name}?",
+    "choose": "Profil wählen …",
+    "suggestion": "Vorschlag · {name}",
+    "sidePlank": "Seitstütz"
+  },
+  "csv": {
+    "head": {
+      "set": "Satz",
+      "exercise": "Übung",
+      "side": "Seite",
+      "planned": "Plangewicht",
+      "weight": "Gewicht",
+      "weightUnit": "Gewichtseinheit",
+      "duration": "Dauer (s)",
+      "total": "Gesamt",
+      "unit": "Einheit",
+      "detected": "Automatisch",
+      "rep": "Wdh. Nr.",
+      "phase1": "Phase 1",
+      "time1": "Zeit 1 (s)",
+      "phase2": "Phase 2",
+      "time2": "Zeit 2 (s)",
+      "min": "Minimum (Grad)",
+      "max": "Maximum (Grad)",
+      "point": "Körperpunkt",
+      "path": "Vertikaler Weg ca. (cm)",
+      "forearm": "Unterarm zur Senkrechten unten (Grad)"
+    },
+    "right": "rechts",
+    "left": "links",
+    "reps": "Wdh.",
+    "seconds": "s"
   }
 }
