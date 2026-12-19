@@ -8,7 +8,7 @@ if ! command -v node >/dev/null; then
   fi
 fi
 if ! command -v node >/dev/null; then
-  print "Bitte Node.js ab Version 24 installieren."
+  print "Please install Node.js 24 or newer."
   exit 1
 fi
 [[ -d node_modules ]] || npm install
@@ -23,7 +23,7 @@ trap 'kill $server 2>/dev/null' INT TERM
 for i in {1..50}; do
   kill -0 $server 2>/dev/null || break
   if curl -fs "$url/api/health" >/dev/null; then
-    open "$url" || print "Bitte $url im Browser öffnen."
+    open "$url" || print "Please open $url in your browser."
     break
   fi
   sleep 0.2
