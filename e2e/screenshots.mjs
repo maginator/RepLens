@@ -1,9 +1,8 @@
 // Writes docs/screenshots/<lang>/{training,plan,review,settings}.png for every complete language.
-// Uses the e2e build (scripted pose instead of the model) on a fresh server with its own data
+// Builds and uses the e2e interface (scripted pose instead of the model) on a fresh server with its own data
 // directory and Chromium's fake camera. The camera picture itself is hidden: the images show
 // only the skeleton, the curve and the app, never a person or a real camera.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -20,10 +19,9 @@ const VIEWPORT = { width: 1440, height: 900 };
 // The date shown on the training screen.
 const DAY = new Date('2026-12-14T18:30:00');
 
-if (!existsSync(join(ROOT, 'dist/e2e/index.html'))) {
-  const build = spawnSync('npm', ['run', 'build:e2e'], { cwd: ROOT, stdio: 'inherit' });
-  if (build.status !== 0) process.exit(build.status ?? 1);
-}
+// Always build: a dist/e2e left behind by `npm run e2e` may show an older interface.
+const build = spawnSync('npm', ['run', 'build:e2e'], { cwd: ROOT, stdio: 'inherit' });
+if (build.status !== 0) process.exit(build.status ?? 1);
 
 const data = await mkdtemp(join(tmpdir(), 'replens-screenshots-'));
 const server = spawn(process.execPath, ['e2e/serve.mjs'], {

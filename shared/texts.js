@@ -1,7 +1,7 @@
 // Display texts built from exercise profiles and set state. No DOM access.
 import { num, sec, deg } from './format.js'
 import { exercises, angleName, plank, torso, isTimed } from './exercises.js'
-import { slotName } from './plans.js'
+import { setName } from './plans.js'
 import { t, csvFormat } from './i18n.js'
 
 export function time(seconds) {
@@ -136,7 +136,7 @@ export function csvRows(sets) {
     const v = exercises[r.id],
       base = [
         i + 1,
-        r.slot ? slotName(r.slot) || v.name : v.name,
+        setName(r) || v.name,
         r.side === null ? '' : t(r.side ? 'csv.right' : 'csv.left'),
         r.slot?.load || '',
         dec(r.weight),

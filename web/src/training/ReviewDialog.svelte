@@ -19,7 +19,7 @@
   import { api, ApiError } from '../lib/api.js';
   import { readDestination } from '../lib/training.svelte.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
-  import { defaultId, slotName } from '../../../shared/plans.js';
+  import { defaultId, setName } from '../../../shared/plans.js';
   import { t, formatNumber } from '../../../shared/i18n.js';
 
   // sets: the recorded sets ($state array of the app). workout: { id, sent } of this training,
@@ -245,7 +245,7 @@
                 refresh();
               }}
             /><span
-              ><strong>{(r.slot && slotName(r.slot)) || exercises[r.id].name}</strong><small
+              ><strong>{setName(r) || exercises[r.id].name}</strong><small
                 >{t('review.setLine', { number: i + 1, detected: formatNumber(r.detected) + (timed ? ' s' : '') })}</small
               ></span
             ></label

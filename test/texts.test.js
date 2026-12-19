@@ -15,7 +15,7 @@ import {
   csvText,
 } from '../shared/texts.js'
 import { num } from '../shared/format.js'
-import { initialPlan, slotName } from '../shared/plans.js'
+import { initialPlan, slotName, setName } from '../shared/plans.js'
 import { setLanguage } from '../shared/i18n.js'
 
 setLanguage('de')
@@ -208,5 +208,17 @@ test('english csv rows use english headers and decimal points', () => {
   assert.equal(rows[1][2], 'right')
   assert.equal(rows[1][4], '7.5')
   assert.equal(rows[1][8], 'reps')
+  setLanguage('de')
+})
+
+test('sets from drafts saved before 0.6.0 show built-in names in the active language', () => {
+  // 0.5.0 stored default-plan slots without the builtin flag and with the German name.
+  const old = { name: 'Goblet-Kniebeuge mit Kurzhantel', profile: initialPlan[0].profile, sets: 2, min: 8, max: 12 }
+  const r = { id: initialPlan[0].profile, slot: old, planKey: 'default', side: null, weight: 8, unit: 'kg', duration: 20, count: 10, reps: [] }
+  setLanguage('en')
+  assert.equal(setName(r), 'Goblet squat with dumbbell')
+  assert.equal(csvRows([r])[1][1], 'Goblet squat with dumbbell')
+  // A set from an openGym plan keeps its stored name.
+  assert.equal(setName({ ...r, planKey: '["scope","r1","kg",[]]', slot: { ...old, name: 'Bench Press' } }), 'Bench Press')
   setLanguage('de')
 })

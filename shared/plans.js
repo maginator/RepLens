@@ -54,6 +54,10 @@ export const initialPlan = Object.entries(plan).map(([id, e]) =>
 // Display name of a plan entry: built-in exercises in the active language, others as stored.
 export const slotName = (item) =>
   item.builtin && Object.hasOwn(exercises, item.profile) ? exercises[item.profile].name : item.name
+// Display name of a recorded set's plan entry. Sets of the default plan count as built-in even
+// without the flag: drafts saved before 0.6.0 stored them with the German name and no flag.
+export const setName = (r) =>
+  r.slot ? slotName(r.planKey === 'default' ? { ...r.slot, builtin: true } : r.slot) : undefined
 export function scheduled(data, date = new Date()) {
   const day = [
     date.getFullYear(),
