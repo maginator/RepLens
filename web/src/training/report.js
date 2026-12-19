@@ -2,6 +2,7 @@
 import { sec, deg } from '../../../shared/format.js'
 import { exercises, angleName, isTimed } from '../../../shared/exercises.js'
 import { time } from '../../../shared/texts.js'
+import { t, formatNumber } from '../../../shared/i18n.js'
 
 const avg = (list, key) => list.reduce((s, v) => s + v[key], 0) / list.length
 
@@ -9,66 +10,56 @@ export function reportView(r) {
   const { id, reps: rs, count: n } = r,
     v = exercises[id],
     hold = isTimed(id)
-  const unit = hold ? ' s' : ' Wdh.',
+  const amount = (count) => t(hold ? 'report.seconds' : 'report.reps', { count, n: formatNumber(count) }),
     edited = r.detected !== n
   const result =
-    n.toLocaleString('de-DE') +
-    unit +
-    ' in ' +
-    time(r.duration) +
+    t('report.result', { count: amount(n), time: time(r.duration) }) +
     (r.slot
       ? ' · ' +
-        (n >= r.slot.min ? 'Ziel erreicht' : 'Unter Ziel') +
-        ' · ' +
-        r.slot.goal +
-        ' · ' +
-        (r.weight == null ? 'Gewicht offen' : r.weight.toLocaleString('de-DE') + ' ' + r.unit)
+        [
+          t(n >= r.slot.min ? 'report.reached' : 'report.below'),
+          r.slot.goal,
+          r.weight == null ? t('report.weightOpen') : formatNumber(r.weight) + ' ' + r.unit,
+        ].join(' · ')
       : '')
-  const meta =
-    'Automatisch erfasst: ' +
-    r.detected.toLocaleString('de-DE') +
-    unit +
-    (edited ? ' · Gesamtwert korrigiert, Einzelmessungen unverändert' : '') +
-    (r.lost ? ' · ' + r.lost + ' unterbrochene Bewegungen verworfen' : '') +
-    (r.scale ? ' · Wege grob geschätzt' : ' · ohne Maßstab')
+  const meta = [
+    t('report.detected', { count: amount(r.detected) }),
+    edited && t('report.edited'),
+    r.lost && t('report.lost', { count: r.lost }),
+    t(r.scale ? 'report.scaled' : 'report.unscaled'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const advice = !r.tracking
-    ? 'Keine stabilen Gelenkpunkte erkannt. Kameraposition prüfen.'
+    ? t('report.noTracking')
     : hold
-      ? 'Gesamte Haltezeit im Zielbereich ' +
-        r.band.map(deg).join(' – ') +
-        ' · Bei verdeckten Gelenken und außerhalb des Bereichs pausiert die Uhr.'
+      ? t('report.hold', { band: r.band.map(deg).join(' – ') })
       : !rs.length
-        ? 'Kein vollständiger Zyklus erkannt. Prüfe Ansicht und gewählte Körperseite.'
-        : v.first +
-          ' Ø ' +
-          sec(avg(rs, 'first')) +
-          ' · ' +
-          v.second +
-          ' Ø ' +
-          sec(avg(rs, 'second')) +
-          ' · Bewegungsumfang Ø ' +
-          deg(avg(rs, 'max') - avg(rs, 'min')) +
+        ? t('report.noCycle')
+        : t('report.tempo', {
+            first: v.first,
+            a: sec(avg(rs, 'first')),
+            second: v.second,
+            b: sec(avg(rs, 'second')),
+            range: deg(avg(rs, 'max') - avg(rs, 'min')),
+          }) +
           (rs.length > 1
-            ? ' · Letzte Wiederholung ' +
-              sec(rs.at(-1).first + rs.at(-1).second) +
-              ' gegenüber ' +
-              sec(rs[0].first + rs[0].second) +
-              ' bei der ersten.'
+            ? ' · ' +
+              t('report.fatigue', {
+                last: sec(rs.at(-1).first + rs.at(-1).second),
+                first: sec(rs[0].first + rs[0].second),
+              })
             : '')
-  const feedback =
-    advice +
-    (id === 'push' && rs.length
-      ? ' Unterarm jeweils am Umkehrpunkt unten, gemessen zur Senkrechten im Bild.'
-      : '')
+  const feedback = advice + (id === 'push' && rs.length ? ' ' + t('report.forearmNote') : '')
   const head = rs.length
     ? [
-        'Wdh.',
+        t('report.head.rep'),
         v.first,
         v.second,
-        'Gesamt',
-        angleName(v) + ' min / max',
+        t('report.head.total'),
+        t('report.head.angle', { angle: angleName(v) }),
         v.pathName + ' ↕',
-        ...(id === 'push' ? ['Unterarm unten'] : []),
+        ...(id === 'push' ? [t('report.head.forearm')] : []),
       ]
     : null
   const rows = rs.map((b, i) => [
@@ -87,6 +78,6 @@ export function reportView(r) {
     head,
     rows,
     step: hold ? 0.1 : 1,
-    correctLabel: hold ? 'Sekunden' : 'Wiederholungen',
+    correctLabel: t(hold ? 'report.correctSeconds' : 'report.correctReps'),
   }
 }

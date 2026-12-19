@@ -1,4 +1,5 @@
 import { isTimed } from '../../../shared/exercises.js';
+import { t } from '../../../shared/i18n.js';
 
 export function recordSet({ id, slot, plan, flow, side, weight, scale, loadKey, index, now, end = Date.now() }) {
   const duration = Math.max(0, now - flow.started);
@@ -24,6 +25,6 @@ export function recordSet({ id, slot, plan, flow, side, weight, scale, loadKey, 
   r.detected = r.count;
   r.include = r.count > 0;
   r.label =
-    '#' + (index + 1) + ' · ' + flow.exercise.name + (flow.side === null ? '' : flow.side ? ' · rechts' : ' · links');
+    '#' + (index + 1) + ' · ' + flow.exercise.name + (flow.side === null ? '' : ' · ' + t(flow.side ? 'side.rightLabel' : 'side.leftLabel'));
   return r;
 }

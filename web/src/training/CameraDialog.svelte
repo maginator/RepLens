@@ -1,6 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { api, ApiError } from '../lib/api.js';
+  import { t } from '../../../shared/i18n.js';
 
   // Picks a stored IP camera. fingerprint is set when the camera's certificate needs a
   // confirmation; confirming stores it on the server. onConnect(camera) starts the stream.
@@ -30,7 +31,7 @@
       cameras = await api('GET', '/api/cameras');
     } catch {
       cameras = [];
-      status = 'Gespeicherte Kameras konnten nicht geladen werden.';
+      status = t('pair.loadFailed');
     }
     loaded = true;
     if (!cameras.some((c) => c.id === selected)) selected = cameras.some((c) => c.id === cameraId) ? cameraId : (cameras[0]?.id ?? '');
@@ -46,7 +47,7 @@
   async function go() {
     const camera = cameras.find((c) => c.id === selected);
     if (!camera) {
-      status = 'Bitte eine gespeicherte Kamera wählen.';
+      status = t('pair.choose');
       return;
     }
     if (fingerprint) {
@@ -56,11 +57,9 @@
       } catch (error) {
         const changed = error instanceof ApiError && error.status === 409 && error.headers.get('X-Certificate-SHA256');
         if (changed) fingerprint = changed;
-        status = changed
-          ? 'Das Zertifikat hat sich gerade geändert. Vergleiche den neuen Fingerabdruck.'
-          : error instanceof ApiError && error.status === 525
-            ? 'Die verschlüsselte Verbindung ist fehlgeschlagen. Prüfe Kamera, Port und Zertifikat.'
-            : 'Das Zertifikat konnte nicht gespeichert werden.';
+        status = t(
+          changed ? 'pair.changed' : error instanceof ApiError && error.status === 525 ? 'stream.tls' : 'pair.trustFailed',
+        );
         return;
       } finally {
         busy = false;
@@ -74,35 +73,31 @@
 
 <dialog id="pair" aria-labelledby="pairTitle" bind:this={dialog} onclose={() => (open = false)}>
   <div class="row">
-    <h2 id="pairTitle">IP-Kamera verbinden</h2>
-    <button id="pairClose" aria-label="Schließen" bind:this={closeButton} onclick={() => (open = false)}>×</button>
+    <h2 id="pairTitle">{t('pair.title')}</h2>
+    <button id="pairClose" aria-label={t('common.close')} bind:this={closeButton} onclick={() => (open = false)}>×</button>
   </div>
-  <p>Wähle eine gespeicherte Netzwerkkamera. RepLens erkennt RTSP und RTSPS automatisch.</p>
-  <label for="pairCamera">Kamera</label>
+  <p>{t('pair.intro')}</p>
+  <label for="pairCamera">{t('pair.camera')}</label>
   <div class="linkBox">
     <select id="pairCamera" bind:this={picker} value={selected} onchange={pick} disabled={busy || !cameras.length}>
       {#each cameras as camera (camera.id)}
         <option value={camera.id}>{camera.name}</option>
       {/each}
     </select>
-    <a id="pairManage" href="#/einstellungen/kameras">Verwalten</a>
+    <a id="pairManage" href="#/einstellungen/kameras">{t('pair.manage')}</a>
   </div>
   {#if loaded && !cameras.length}
-    <p class="small" id="pairEmpty">Noch keine Kamera gespeichert. Lege sie unter „Verwalten“ an.</p>
+    <p class="small" id="pairEmpty">{t('pair.empty')}</p>
   {/if}
   <p id="pairStatus" role="alert" hidden={!status}>{status}</p>
-  <p class="small">Nutze unverschlüsseltes RTSP nur in einem vertrauenswürdigen Netz.</p>
+  <p class="small">{t('pair.plain')}</p>
   <section id="trustCert" hidden={!fingerprint}>
-    <strong>Selbst signiertes Zertifikat</strong>
-    <p>
-      Vergleiche den SHA-256-Fingerabdruck mit dem Zertifikat deiner Kamera oder deines
-      Videorecorders. Bestätige nur bei Übereinstimmung.
-    </p>
+    <strong>{t('pair.selfSigned')}</strong>
+    <p>{t('pair.compare')}</p>
     <code id="fingerprint">{fingerprint}</code>
   </section>
-  <button id="pairGo" class="primary" disabled={busy} onclick={go}>{fingerprint ? 'Vertrauen und verbinden' : 'Stream verbinden'}</button>
+  <button id="pairGo" class="primary" disabled={busy} onclick={go}>{t(fingerprint ? 'pair.trust' : 'pair.connect')}</button>
   <p class="small">
-    <strong>Hochkant filmen</strong> · Stelle die Kamera seitlich auf und wähle unter
-    „Bildformat“ die passende 90°-Drehung. So bleibt das ganze Bild erhalten.
+    <strong>{t('pair.portraitTitle')}</strong> · {t('pair.portrait')}
   </p>
 </dialog>

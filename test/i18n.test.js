@@ -12,7 +12,7 @@ import {
   hasText,
   catalogs,
 } from '../shared/i18n.js'
-import { checkCatalogs, usedKeys } from '../scripts/i18n-check.js'
+import { checkCatalogs, usedKeys, codeKeys } from '../scripts/i18n-check.js'
 
 test('lookup, placeholders and fallback', () => {
   setLanguage('de')
@@ -90,4 +90,18 @@ test('hasText tells whether a key exists in the active language or English', () 
   setLanguage('de')
   assert.equal(hasText('test.hello'), true)
   assert.equal(hasText('test.nothing'), false)
+})
+
+test('every key the code uses exists in English', async () => {
+  const english = new Set()
+  const walk = (node, prefix) => {
+    for (const [k, v] of Object.entries(node)) {
+      if (!prefix && k === '_meta') continue
+      const key = prefix ? prefix + '.' + k : k
+      if (typeof v === 'string' || typeof v?.other === 'string') english.add(key)
+      else walk(v, key)
+    }
+  }
+  walk(catalogs.en, '')
+  assert.deepEqual((await codeKeys()).filter((key) => !english.has(key)), [])
 })

@@ -19,22 +19,23 @@
   import { api, ApiError } from '../lib/api.js';
   import { readDestination } from '../lib/training.svelte.js';
   import { exercises, isTimed } from '../../../shared/exercises.js';
-  import { defaultId } from '../../../shared/plans.js';
+  import { defaultId, slotName } from '../../../shared/plans.js';
+  import { t, formatNumber } from '../../../shared/i18n.js';
 
   // sets: the recorded sets ($state array of the app). workout: { id, sent } of this training,
   // held by the app so the ID stays the same in this tab. onNew resets the training screen.
   let { open = $bindable(false), sets, workout, onNew, inSettings } = $props();
 
   const ERRORS = {
-    400: 'Prüfe Serveradresse und API-Token.',
-    401: 'Das Token ist ungültig oder abgelaufen.',
-    403: 'Für dieses Token fehlt „Workouts · Direkt ändern“. Bitte ein passendes Token eintragen.',
-    404: 'Die API ist unter dieser Serveradresse nicht verfügbar.',
-    409: 'Der Verlauf hat sich geändert. Prüfe den Eintrag in openGym vor einem neuen Versuch.',
-    412: 'Einheit stimmt nicht mit openGym überein. Prüfe kg und lb.',
-    413: 'Der Trainingsverlauf ist für die Übertragung zu groß.',
-    422: 'Prüfe Werte, Seiten und Einheiten. Ein Workout darf maximal 24 Stunden umfassen.',
-    429: 'Zu viele Anfragen. Bitte später noch einmal versuchen.',
+    400: 'review.status.400',
+    401: 'review.status.401',
+    403: 'review.status.403',
+    404: 'review.status.404',
+    409: 'review.status.409',
+    412: 'review.status.412',
+    413: 'review.status.413',
+    422: 'review.status.422',
+    429: 'review.status.429',
   };
 
   let dialog, rowsBox, credentials;
@@ -51,7 +52,7 @@
   let status = $state('');
   let total = $state('');
   let destinationText = $state('');
-  let credentialsText = $state('openGym verbinden');
+  let credentialsText = $state(t('review.connect'));
 
   async function checkTarget() {
     checking = true;
@@ -60,7 +61,7 @@
       destination = await readDestination();
     } catch {
       destination = null;
-      targetError = 'Verbindung zu openGym konnte nicht geprüft werden.';
+      targetError = t('review.checkFailed');
     } finally {
       checking = false;
       if (open) describeTarget();
@@ -70,8 +71,8 @@
 
   function describeTarget() {
     credentials.open = !destination && !checking;
-    destinationText = checking ? 'Ziel wird geprüft …' : destination ? 'Ziel · ' + destination.base : 'Zum Senden mit openGym verbinden.';
-    credentialsText = destination ? 'Zugang wechseln' : 'Zugang eingeben';
+    destinationText = checking ? t('review.checking') : destination ? t('review.target', { base: destination.base }) : t('review.noTarget');
+    credentialsText = t(destination ? 'review.changeAccess' : 'review.enterAccess');
   }
   function confirmTarget() {
     workout.destination = destination;
@@ -84,23 +85,23 @@
     const list = checked();
     const units = new Set(list.map((row) => row.unit));
     return !list.length
-      ? 'Wähle mindestens einen Satz aus.'
+      ? t('review.pickOne')
       : units.size > 1
-        ? 'Wähle Sätze mit derselben Gewichtseinheit aus.'
+        ? t('review.sameUnit')
         : list.some((row) => row.slot?.side && row.side == null)
-          ? 'Bitte wähle für den einseitigen Satz links oder rechts.'
+          ? t('review.pickSide')
           : list.some((row) => !row.slot?.gymId && !defaultId(row.id))
-            ? 'Für eine Übung fehlt die Zuordnung zu openGym.'
+            ? t('review.unmapped')
             : rowsBox.querySelector(':invalid')
-              ? 'Prüfe die markierten Werte.'
+              ? t('review.invalid')
               : '';
   }
 
   async function refresh() {
     await tick();
     const error = problem();
-    total = checked().length + ' / ' + sets.length + ' ausgewählt';
-    status = workout.sent ? 'In openGym gespeichert.' : error;
+    total = t('review.selected', { count: checked().length, total: sets.length });
+    status = workout.sent ? t('review.stored') : error;
     blocked = !!error || workout.sent || sending;
   }
 
@@ -152,15 +153,13 @@
 
   function failure(e) {
     if (!(e instanceof ApiError)) return e.message;
-    if (e.status === 0) return 'Verbindung unterbrochen. Versuche es erneut.';
-    if (e.status === 401 && e.error === 'unauthenticated')
-      return 'Deine Anmeldung ist abgelaufen. Melde dich an und sende das Training erneut.';
-    if (e.error === 'draft-changed') return 'Der Entwurf wurde inzwischen geändert. Prüfe den aktuellen Stand vor dem Senden.';
-    if (e.error === 'destination-changed') return 'Die openGym-Verbindung wurde geändert. Prüfe das neue Ziel.';
-    if (e.status === 409 && e.error === 'not-configured') return 'Trage Serveradresse und Token ein.';
-    if (e.status === 409 && e.error === 'secret-unreadable')
-      return 'Das API-Token für openGym kann nicht gelesen werden. Trage es unter Einstellungen neu ein.';
-    return ERRORS[e.status] || 'Speichern nicht bestätigt. Prüfe die Verbindung und versuche es erneut.';
+    if (e.status === 0) return t('review.interrupted');
+    if (e.status === 401 && e.error === 'unauthenticated') return t('review.expired');
+    if (e.error === 'draft-changed') return t('review.draftChanged');
+    if (e.error === 'destination-changed') return t('review.destinationChanged');
+    if (e.status === 409 && e.error === 'not-configured') return t('review.enterServer');
+    if (e.status === 409 && e.error === 'secret-unreadable') return t('gym.unreadable');
+    return t(ERRORS[e.status] || 'review.unconfirmed');
   }
 
   async function send() {
@@ -169,11 +168,11 @@
     if (blocked || sending || checking || changed || targetError) return;
     if (!destination) {
       credentials.open = true;
-      status = 'Trage Serveradresse und Token ein.';
+      status = t('review.enterServer');
       return;
     }
     sending = true;
-    status = 'Training wird gespeichert …';
+    status = t('review.saving');
     let result;
     try {
       if (!(await workout.save())) {
@@ -183,7 +182,7 @@
       result = await api('POST', '/api/opengym/workout', {
         version: destination.version, revision: workout.revision, session: payload(),
       });
-      if (!result?.ok) throw Error('Keine Bestätigung erhalten.');
+      if (!result?.ok) throw Error(t('review.noConfirmation'));
       workout.sent = true;
     } catch (e) {
       if (['destination-changed','not-configured'].includes(e.error)) await checkTarget();
@@ -197,20 +196,20 @@
       show();
       await tick();
       status = result.duplicate
-        ? 'Dieses Training ist bereits in openGym gespeichert.'
-        : 'Training erfolgreich in openGym gespeichert.';
+        ? t('review.duplicate')
+        : t('review.success');
     }
   }
 
   async function startNew() {
-    if (sending || (!workout.sent && !confirm('Neues Training starten und den bisherigen Entwurf löschen?'))) return;
+    if (sending || (!workout.sent && !confirm(t('review.newConfirm')))) return;
     sending = true;
     try {
       await workout.discard();
       open = false;
       onNew(destination);
     } catch {
-      status = 'Entwurf konnte nicht entfernt werden. Die Sätze bleiben erhalten.';
+      status = t('review.discardFailed');
     } finally {
       sending = false;
     }
@@ -225,12 +224,11 @@
   onclose={() => (open = false)}
 >
   <div class="row">
-    <h2 id="reviewHeading">Training abschließen</h2>
-    <button id="reviewClose" aria-label="Schließen" disabled={sending} onclick={() => (open = false)}>×</button>
+    <h2 id="reviewHeading">{t('review.title')}</h2>
+    <button id="reviewClose" aria-label={t('common.close')} disabled={sending} onclick={() => (open = false)}>×</button>
   </div>
   <p class="small" id="reviewIntro" hidden={locked}>
-    Wähle die Sätze aus, die du speichern möchtest. Prüfe Wiederholungen und Gewicht. Für
-    Körpergewicht ohne Zusatzlast trägst du 0 ein.
+    {t('review.intro')}
   </p>
   <div id="setRows" bind:this={rowsBox}>
     {#key version}
@@ -247,14 +245,14 @@
                 refresh();
               }}
             /><span
-              ><strong>{r.slot?.name || exercises[r.id].name}</strong><small
-                >{'Satz ' + (i + 1) + ' · erkannt ' + r.detected.toLocaleString('de-DE') + (timed ? ' s' : '')}</small
+              ><strong>{(r.slot && slotName(r.slot)) || exercises[r.id].name}</strong><small
+                >{t('review.setLine', { number: i + 1, detected: formatNumber(r.detected) + (timed ? ' s' : '') })}</small
               ></span
             ></label
           >
           {#if r.slot?.side}
             <select
-              aria-label={'Seite für Satz ' + (i + 1)}
+              aria-label={t('review.sideFor', { number: i + 1 })}
               value={r.side == null ? '' : String(r.side)}
               disabled={locked || sending}
               onchange={(e) => {
@@ -263,13 +261,13 @@
                 refresh();
               }}
             >
-              <option value="">Seite wählen</option>
-              <option value="0">Links</option>
-              <option value="1">Rechts</option>
+              <option value="">{t('review.chooseSide')}</option>
+              <option value="0">{t('side.left')}</option>
+              <option value="1">{t('side.right')}</option>
             </select>
           {/if}
           <label
-            >{timed ? 'Sekunden' : 'Wdh.'}<input
+            >{t(timed ? 'review.seconds' : 'review.reps')}<input
               type="number"
               min="1"
               max={timed ? 21600 : 1000}
@@ -280,7 +278,7 @@
               oninput={(e) => setField(r, 'count', e.currentTarget)}
             /></label
           ><label
-            >{r.unit + (r.slot?.dbLoad === 'each' ? ' je Hantel' : r.slot?.dbLoad === 'total' ? ' gesamt' : '')}<input
+            >{t(r.slot?.dbLoad === 'each' ? 'review.unitEach' : r.slot?.dbLoad === 'total' ? 'review.unitTotal' : 'review.unit', { unit: r.unit })}<input
               type="number"
               min="0"
               max={r.unit === 'lb' ? 4409 : 2000}
@@ -297,29 +295,29 @@
   </div>
   <div class="row summary">
     <strong id="reviewTotal">{total}</strong><button id="saveCsv" disabled={sending} onclick={() => downloadCsv(sets)}
-      >Alle Sätze als CSV</button
+      >{t('review.csv')}</button
     >
   </div>
   <div id="destination" hidden={locked}>
     <p id="destinationText">{destinationText}</p>
     {#if targetError}
-      <p role="alert">{targetError} <button onclick={checkTarget}>Erneut prüfen</button></p>
+      <p role="alert">{targetError} <button onclick={checkTarget}>{t('review.checkAgain')}</button></p>
     {:else if changed}
-      <p>Der openGym-Zugang wurde neu eingerichtet oder geändert. Bisheriges Ziel · {workout.destination?.base ?? 'Kein Ziel'}</p>
-      <button id="confirmTarget" disabled={sending || checking} onclick={confirmTarget}>Neues Ziel bestätigen</button>
+      <p>{t('review.changed', { base: workout.destination?.base ?? t('review.none') })}</p>
+      <button id="confirmTarget" disabled={sending || checking} onclick={confirmTarget}>{t('review.confirmTarget')}</button>
     {/if}
     <details id="credentials" bind:this={credentials}>
       <summary id="credentialsText">{credentialsText}</summary>
       <p class="small">
-        Serveradresse und API-Token trägst du in RepLens unter <a href="#/einstellungen/opengym" onclick={() => (open = false)}>Einstellungen</a> ein.
+        {t('gym.settingsBefore')}<a href="#/einstellungen/opengym" onclick={() => (open = false)}>{t('app.settings')}</a>{t('gym.settingsAfter')}
       </p>
     </details>
   </div>
   <p role="status" id="saveStatus">{status}</p>
   <div class="row">
-    <button id="newSession" disabled={sending} onclick={startNew}>Neues Training</button
+    <button id="newSession" disabled={sending} onclick={startNew}>{t('training.newWorkout')}</button
     ><button class="primary" id="sendWorkout" hidden={locked} disabled={blocked || sending || changed || checking || !!targetError} onclick={send}
-      >An openGym senden</button
+      >{t('review.send')}</button
     >
   </div>
 </dialog>

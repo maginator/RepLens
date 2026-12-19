@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../shared/i18n.js';
   import Icon from '../components/Icon.svelte';
   import { mappingPicker } from '../../../shared/preferences.js';
 
@@ -17,30 +18,30 @@
 <section id="planbox" class="pageShell" aria-labelledby="planTitle">
   <div class="row heading">
     <div>
-      <span class="kicker">Trainingsplan · {imported ? 'openGym' : 'Standard'}</span>
+      <span class="kicker">{t('plan.kicker', { source: imported ? 'openGym' : t('plan.standard') })}</span>
       <h1 id="planTitle" class="pageTitle">{title}</h1>
     </div>
     <button id="gymOpen" aria-haspopup="dialog" disabled={busy} onclick={onImport}>
-      <Icon name="opengym" size={18} /> Plan aus openGym
+      <Icon name="opengym" size={18} /> {t('plan.import')}
     </button>
   </div>
   {#if connected}
     <div class="row connected">
-      <a href="#/">● Kamera aktiv · Zur Vorschau</a>
-      <button onclick={onStop} disabled={busy}>Kamera aus</button>
+      <a href="#/">● {t('plan.cameraActive')}</a>
+      <button onclick={onStop} disabled={busy}>{t('common.cameraOff')}</button>
     </div>
   {/if}
   <div class="summary">
     <div>
       <span id="progress">{progress}</span>
-      <progress value={completed} max={supported.length || 1} aria-label="Abgeschlossene Übungen"></progress>
+      <progress value={completed} max={supported.length || 1} aria-label={t('plan.completedLabel')}></progress>
     </div>
     {#if next}
       <button class="primary" id="next" disabled={busy} onclick={() => onSelect(next.item)}>
         {next.text}<Icon name="next" size={17} />
       </button>
     {:else if supported.length}
-      <strong>Alle Übungen abgeschlossen</strong>
+      <strong>{t('plan.allDone')}</strong>
     {/if}
   </div>
   <ol id="routine">
@@ -58,8 +59,8 @@
           </span>
           <span class="state">
             {#if item.profile}
-              <span>{row.info} Sätze</span>
-              <progress max={row.total} value={row.completed} aria-label="Sätze"></progress>
+              <span>{t('plan.setsInfo', { info: row.info })}</span>
+              <progress max={row.total} value={row.completed} aria-label={t('plan.setsLabel')}></progress>
             {/if}
             {#if row.full || !item.profile}<span>{row.result}</span>{/if}
           </span>

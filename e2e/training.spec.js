@@ -25,7 +25,7 @@ async function importRoutine(page) {
   await page.getByRole('link', { name: 'Trainingsplan' }).click();
   await page.locator('#gymOpen').click();
   await page.getByRole('button', { name: 'Routinen abrufen' }).click();
-  await expect(page.locator('#gymStatus')).toHaveText('1 Routinen geladen.');
+  await expect(page.locator('#gymStatus')).toHaveText('1 Routine geladen.');
   await page.locator('#gymRoutine').selectOption({ label: 'Mock Oberkörper' });
   await page.getByRole('button', { name: 'Plan übernehmen' }).click();
   await expect(page.locator('#planTitle')).toHaveText('Mock Oberkörper');
