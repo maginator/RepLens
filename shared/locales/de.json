@@ -1,0 +1,7 @@
+{
+  "_meta": { "name": "Deutsch", "csv": { "separator": ";", "decimal": "," } },
+  "test": {
+    "hello": "Hallo {name}",
+    "sets": { "one": "{count} Satz", "other": "{count} Sätze" }
+  }
+}
