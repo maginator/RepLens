@@ -81,4 +81,6 @@ test('en and de must be complete', () => {
 
 test('usedKeys finds static t() keys', () => {
   assert.deepEqual(usedKeys('t(\'a.b\'); t("c.d", { x }); t(`e.${id}`)'), ['a.b', 'c.d'])
+  assert.deepEqual(usedKeys("t('plan.status.' + key); t(x ? 'a.on' : 'a.off')"), [])
+  assert.deepEqual(usedKeys("t(x ? 'a.on' : 'a.off'); import './b.js'; 'c.d'", ['a']), ['a.on', 'a.off'])
 })

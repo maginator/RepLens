@@ -59,9 +59,15 @@ export function checkCatalogs(catalogs) {
   return { errors, missing }
 }
 
-// Static keys of t('…') calls. Template literals with ${} are dynamic and checked elsewhere.
-export function usedKeys(source) {
-  return [...source.matchAll(/\bt\(\s*(['"])([\w.-]+)\1/g)].map((m) => m[2])
+// Static keys of t('…') calls. With groups (the top-level catalog keys), every quoted string
+// that looks like a key of one of those groups counts too, so keys picked by a condition are found.
+// Keys built by concatenation or template literals are dynamic and checked elsewhere.
+export function usedKeys(source, groups = null) {
+  const keys = [...source.matchAll(/\bt\(\s*(['"])([\w.-]+)\1/g)].map((m) => m[2])
+  if (groups)
+    for (const m of source.matchAll(/(['"])([a-zA-Z][\w-]*(?:\.[\w-]+)+)\1/g))
+      if (groups.includes(m[2].split('.')[0]) && !keys.includes(m[2])) keys.push(m[2])
+  return keys.filter((key) => !key.endsWith('.'))
 }
 
 function files(dir, out = []) {
@@ -77,8 +83,10 @@ function files(dir, out = []) {
 // Every key the code needs: static t() keys, exercise texts and the error codes the server sends.
 export async function codeKeys() {
   const keys = new Set()
+  const { catalogs } = await import(pathToFileURL(join(ROOT, 'shared/i18n.js')).href)
+  const groups = Object.keys(catalogs.en).filter((key) => key !== '_meta')
   for (const file of [...files(join(ROOT, 'web/src')), ...files(join(ROOT, 'shared'))])
-    for (const key of usedKeys(readFileSync(file, 'utf8'))) keys.add(key)
+    for (const key of usedKeys(readFileSync(file, 'utf8'), groups)) keys.add(key)
   const { exercises } = await import(pathToFileURL(join(ROOT, 'shared/exercises.js')).href)
   for (const id of Object.keys(exercises))
     for (const field of ['name', 'guide', 'first', 'second', 'pathName']) keys.add(`exercises.${id}.${field}`)
