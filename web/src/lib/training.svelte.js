@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { uuid } from './uuid.js';
 import { PlanState } from '../../../shared/planstate.js';
 import { exercises } from '../../../shared/exercises.js';
+import { t } from '../../../shared/i18n.js';
 
 export async function readDestination() {
   const data = await api('GET', '/api/opengym');
@@ -87,9 +88,7 @@ export class Training {
       return true;
     } catch (e) {
       this.error =
-        e.status === 409
-          ? 'Der Entwurf wurde anderswo geändert oder beendet. Sichere diese Sätze als CSV, bevor du neu lädst.'
-          : 'Entwurf nicht gespeichert. Lass den Tab offen und versuche es erneut.';
+        e.status === 409 ? t('draft.conflict') : t('draft.saveFailed');
       return false;
     } finally {
       this.saving = false;

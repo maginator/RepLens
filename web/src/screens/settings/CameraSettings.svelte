@@ -1,17 +1,12 @@
 <script>
-  import { api, ApiError } from '../../lib/api.js';
+  import { api, errorText } from '../../lib/api.js';
+  import { t } from '../../../../shared/i18n.js';
 
-  const FRAMES = [
-    ['original', 'Original'],
-    ['portrait', '9:16 · Zuschnitt'],
-    ['left', 'Nach links gedreht'],
-    ['right', 'Nach rechts gedreht'],
-  ];
+  const FRAMES = ['original', 'portrait', 'left', 'right'];
   const MESSAGES = {
-    'invalid-link':
-      'Der Link ist ungültig. Erlaubt sind rtsp:// und rtsps:// mit einer Adresse aus dem eigenen Netz (10.x, 172.16–31.x, 192.168.x).',
-    invalid: 'Die Eingabe ist ungültig.',
-    'secret-unreadable': 'Der gespeicherte Link ist nicht lesbar. Bitte den Link neu eintragen.',
+    'invalid-link': 'cameras.invalidLink',
+    invalid: 'cameras.invalid',
+    'secret-unreadable': 'cameras.unreadable',
   };
 
   let cameras = $state([]);
@@ -23,7 +18,7 @@
   let links = $state({});
   let names = $state({});
 
-  const describe = (e) => (e instanceof ApiError && MESSAGES[e.error]) || 'Das hat nicht geklappt.';
+  const describe = (e) => errorText(e, MESSAGES, 'cameras.failed');
 
   async function load() {
     try {
@@ -73,10 +68,10 @@
 </script>
 
 <section>
-  <h2>Kameras</h2>
-  <p>Speichere hier deine IP-Kameras für das Training. Eine Webcam kannst du direkt im Training starten.</p>
+  <h2>{t('cameras.title')}</h2>
+  <p>{t('cameras.intro')}</p>
   {#if cameras.length === 0}
-    <p class="small">Noch keine Kamera gespeichert.</p>
+    <p class="small">{t('cameras.none')}</p>
   {/if}
   {#if cameras.length}
   <ul>
@@ -84,46 +79,46 @@
       <li>
         <div class="row">
           <label>
-            Name
+            {t('cameras.name')}
             <input bind:value={names[camera.id]} maxlength="80" />
           </label>
-          <button type="button" onclick={() => rename(camera)}>Umbenennen</button>
+          <button type="button" onclick={() => rename(camera)}>{t('cameras.rename')}</button>
           <label>
-            Bildausschnitt
+            {t('cameras.frame')}
             <select value={camera.frame} onchange={(e) => setFrame(camera, e.currentTarget.value)}>
-              {#each FRAMES as [value, label]}<option {value}>{label}</option>{/each}
+              {#each FRAMES as value}<option {value}>{t('cameras.frames.' + value)}</option>{/each}
             </select>
           </label>
         </div>
         <div class="row">
-          <span class="small">Link</span>
+          <span class="small">{t('cameras.link')}</span>
           <code>{links[camera.id] ?? '••••••••'}</code>
-          <button type="button" onclick={() => toggleLink(camera)}>{links[camera.id] === undefined ? 'Anzeigen' : 'Verbergen'}</button>
+          <button type="button" onclick={() => toggleLink(camera)}>{t(links[camera.id] === undefined ? 'cameras.show' : 'cameras.hide')}</button>
           {#if camera.secure}
-            <span class="small">{camera.trusted ? 'Zertifikat vertraut' : 'Zertifikat noch nicht bestätigt'}</span>
-            <button type="button" onclick={() => resetTrust(camera)}>Zertifikat zurücksetzen</button>
+            <span class="small">{t(camera.trusted ? 'cameras.trusted' : 'cameras.untrusted')}</span>
+            <button type="button" onclick={() => resetTrust(camera)}>{t('cameras.resetTrust')}</button>
           {/if}
-          <button type="button" onclick={() => remove(camera)}>Entfernen</button>
+          <button type="button" onclick={() => remove(camera)}>{t('cameras.remove')}</button>
         </div>
       </li>
     {/each}
   </ul>
   {/if}
 
-  <h3>Kamera hinzufügen</h3>
+  <h3>{t('cameras.addTitle')}</h3>
   <form onsubmit={add}>
-    <label>Name<input bind:value={newName} maxlength="80" required /></label>
+    <label>{t('cameras.name')}<input bind:value={newName} maxlength="80" required /></label>
     <label>
-      Link
-      <input bind:value={newLink} placeholder="rtsp://benutzer:passwort@192.168.1.10:554/stream" autocomplete="off" required />
+      {t('cameras.link')}
+      <input bind:value={newLink} placeholder={t('cameras.linkPlaceholder')} autocomplete="off" required />
     </label>
     <label>
-      Bildausschnitt
+      {t('cameras.frame')}
       <select bind:value={newFrame}>
-        {#each FRAMES as [value, label]}<option {value}>{label}</option>{/each}
+        {#each FRAMES as value}<option {value}>{t('cameras.frames.' + value)}</option>{/each}
       </select>
     </label>
-    <div class="actions"><button class="primary">Hinzufügen</button></div>
+    <div class="actions"><button class="primary">{t('cameras.add')}</button></div>
   </form>
   {#if error}<p role="alert">{error}</p>{/if}
 </section>

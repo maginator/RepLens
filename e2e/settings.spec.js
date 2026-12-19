@@ -187,3 +187,31 @@ test('height belongs to the account, survives reload and can be removed', async 
   await page.reload();
   await expect(height).toHaveValue('');
 });
+
+test('the language can be switched to english and back without a reload', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/einstellungen/konto');
+  const marker = await page.evaluate(() => (window.__noReload = Math.random()));
+  await page.getByLabel('Sprache').selectOption('en');
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(await page.evaluate(() => window.__noReload)).toBe(marker);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await page.getByLabel('Language').selectOption('de');
+  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+});
+
+test('a failed language save keeps the language and says so', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/einstellungen/konto');
+  await page.route('**/api/preferences/**', (route) =>
+    route.request().method() === 'PUT' ? route.fulfill({ status: 500, body: '{}' }) : route.continue(),
+  );
+  await page.getByLabel('Sprache').selectOption('en');
+  await expect(page.getByRole('alert')).toContainText('Sprache');
+  await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+  await expect(page.getByLabel('Sprache')).toHaveValue('de');
+});

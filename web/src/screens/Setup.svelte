@@ -1,5 +1,6 @@
 <script>
-  import { api, ApiError, ORIGIN_MESSAGE } from '../lib/api.js';
+  import { api, errorText } from '../lib/api.js';
+  import { t } from '../../../shared/i18n.js';
   import { refreshSession } from '../lib/session.svelte.js';
   import { navigate } from '../lib/router.svelte.js';
 
@@ -8,13 +9,6 @@
   let error = $state('');
   let busy = $state(false);
 
-  const MESSAGES = {
-    'invalid-code': 'Der Einrichtungscode stimmt nicht.',
-    'weak-password': 'Das Passwort braucht mindestens 10 Zeichen.',
-    'too-many-attempts': 'Zu viele Versuche. Bitte eine Minute warten.',
-    'already-set-up': 'RepLens ist bereits eingerichtet.',
-    origin: ORIGIN_MESSAGE,
-  };
 
   async function submit(event) {
     event.preventDefault();
@@ -26,7 +20,7 @@
       await refreshSession();
       navigate('training');
     } catch (e) {
-      error = (e instanceof ApiError && MESSAGES[e.error]) || 'Einrichten ist fehlgeschlagen.';
+      error = errorText(e, {}, 'setup.failed');
     } finally {
       busy = false;
     }
@@ -34,17 +28,17 @@
 </script>
 
 <section>
-  <h1>Einrichten</h1>
+  <h1>{t('setup.title')}</h1>
   <p class="small">
-    Den Einrichtungscode findest du im Log des Servers oder in <code>REPLENS_SETUP_CODE</code>.
+    {t('setup.hintBefore')}<code>REPLENS_SETUP_CODE</code>{t('setup.hintAfter')}
   </p>
   <form onsubmit={submit}>
-    <label>Einrichtungscode<input bind:value={code} autocomplete="off" autocapitalize="characters" required /></label>
+    <label>{t('setup.code')}<input bind:value={code} autocomplete="off" autocapitalize="characters" required /></label>
     <label>
-      Passwort (mindestens 10 Zeichen)
+      {t('setup.password')}
       <input type="password" bind:value={password} autocomplete="new-password" minlength="10" required />
     </label>
-    <button class="primary" disabled={busy}>Einrichten</button>
+    <button class="primary" disabled={busy}>{t('setup.submit')}</button>
     {#if error}<p role="alert">{error}</p>{/if}
   </form>
 </section>

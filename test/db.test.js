@@ -55,7 +55,7 @@ test('a schema newer than this version is refused', async (t) => {
   const newer = new Database(file);
   newer.pragma('user_version = 7');
   newer.close();
-  assert.throws(() => openDatabase(file), (e) => /neuere/.test(e.message) && /Schemaversion 7/.test(e.message) && e.message.includes(file));
+  assert.throws(() => openDatabase(file), (e) => /newer/.test(e.message) && /schema version 7/.test(e.message) && e.message.includes(file));
   const again = new Database(file);
   t.after(() => again.close());
   assert.equal(again.pragma('user_version', { simple: true }), 7, 'the database is left as it was');

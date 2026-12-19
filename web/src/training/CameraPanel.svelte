@@ -1,4 +1,5 @@
 <script>
+  import { t } from '../../../shared/i18n.js';
   import { frameGeometry } from '../../../shared/camera.js';
   import { drawOverlay } from '../lib/drawing.js';
 
@@ -97,11 +98,11 @@
         <path d="M51 78a13 13 0 0 1 26 0" stroke-width="3" />
       </svg>
     </div>
-    <h2>Bereit für dein Training?</h2>
+    <h2>{t('camera.ready')}</h2>
     <p id="standbyHint">{standbyHint}</p>
     <div class="row">
       <button id="connect" class:primary={connectPrimary} onclick={onConnect}>{connectText}</button
-      ><button id="webcam" hidden={webcamHidden} onclick={onWebcam}>Webcam</button>
+      ><button id="webcam" hidden={webcamHidden} onclick={onWebcam}>{t('camera.webcam')}</button>
     </div>
   </div>
   <canvas id="layer" bind:this={layer}></canvas>

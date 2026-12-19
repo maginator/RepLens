@@ -50,14 +50,14 @@ test('reuses existing files without calling openssl again', async () => {
   }
 });
 
-test('a failed openssl run leaves no half-written files and reports a German error', async () => {
+test('a failed openssl run leaves no half-written files and reports an English error', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'replens-tls-'));
   try {
     const run = async (_c, args) => {
       await writeFile(args[args.indexOf('-keyout') + 1], 'KEY');
       throw new Error('spawn openssl ENOENT');
     };
-    await assert.rejects(ensureSelfSigned({ dir, hosts: ['localhost'], run }), /openssl/i);
+    await assert.rejects(ensureSelfSigned({ dir, hosts: ['localhost'], run }), /could not be created \(openssl\)/);
     assert.deepEqual(await readdir(dir), []);
   } finally {
     await rm(dir, { recursive: true, force: true });

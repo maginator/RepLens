@@ -19,7 +19,7 @@ function parsePort(value) {
   if (value === undefined || value === '') return 4318;
   const port = /^\d+$/.test(value) ? Number(value) : NaN;
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new ConfigError(`REPLENS_PORT muss eine Zahl von 1 bis 65535 sein (war: ${value}).`);
+    throw new ConfigError(`REPLENS_PORT must be a number from 1 to 65535 (was: ${value}).`);
   }
   return port;
 }
@@ -27,15 +27,15 @@ function parsePort(value) {
 function parseTls(env) {
   const mode = optional(env.REPLENS_TLS) ?? 'off';
   if (!TLS_MODES.includes(mode)) {
-    throw new ConfigError(`REPLENS_TLS muss off, self-signed oder file sein (war: ${mode}).`);
+    throw new ConfigError(`REPLENS_TLS must be off, self-signed or file (was: ${mode}).`);
   }
   const hosts = (env.REPLENS_TLS_HOSTS ?? '').split(',').map((h) => h.trim()).filter(Boolean);
   const tls = { mode, hosts };
   if (mode === 'file') {
     const cert = optional(env.REPLENS_TLS_CERT);
     const key = optional(env.REPLENS_TLS_KEY);
-    if (!cert) throw new ConfigError('REPLENS_TLS_CERT fehlt (nötig bei REPLENS_TLS=file).');
-    if (!key) throw new ConfigError('REPLENS_TLS_KEY fehlt (nötig bei REPLENS_TLS=file).');
+    if (!cert) throw new ConfigError('REPLENS_TLS_CERT is missing (needed with REPLENS_TLS=file).');
+    if (!key) throw new ConfigError('REPLENS_TLS_KEY is missing (needed with REPLENS_TLS=file).');
     tls.cert = cert;
     tls.key = key;
   }
@@ -48,23 +48,23 @@ function parsePublicUrl(value) {
   try {
     url = new URL(value);
   } catch {
-    throw new ConfigError(`REPLENS_PUBLIC_URL ist keine gültige Adresse (war: ${value}).`);
+    throw new ConfigError(`REPLENS_PUBLIC_URL is not a valid address (was: ${value}).`);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new ConfigError('REPLENS_PUBLIC_URL muss mit http:// oder https:// beginnen.');
+    throw new ConfigError('REPLENS_PUBLIC_URL must start with http:// or https://.');
   }
   return url;
 }
 
-// The placeholder an older docker-compose.yml showed as an example value.
-const SETUP_CODE_PLACEHOLDER = 'ÄNDERE-MICH';
+// Example values a docker-compose.yml showed (the German one in older versions).
+const SETUP_CODE_PLACEHOLDERS = ['ÄNDERE-MICH', 'CHANGE-ME'];
 
 function parseSetupCode(value) {
   const code = optional(value);
   if (code === null) return null;
   const normalized = code.trim().toUpperCase();
-  if (normalized.length < 8 || normalized === SETUP_CODE_PLACEHOLDER) {
-    throw new ConfigError('REPLENS_SETUP_CODE muss ein eigener Code mit mindestens 8 Zeichen sein.');
+  if (normalized.length < 8 || SETUP_CODE_PLACEHOLDERS.includes(normalized)) {
+    throw new ConfigError('REPLENS_SETUP_CODE must be your own code with at least 8 characters.');
   }
   return code;
 }

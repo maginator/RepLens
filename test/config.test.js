@@ -58,10 +58,10 @@ test('invalid values throw ConfigError naming the variable', () => {
 });
 
 test('setup code must be at least 8 characters and not the compose placeholder', () => {
-  for (const code of ['abc', '1234567', 'ändere-mich']) {
+  for (const code of ['abc', '1234567', 'ändere-mich', 'change-me', 'CHANGE-ME']) {
     assert.throws(
       () => loadConfig({ REPLENS_SETUP_CODE: code }),
-      (e) => e instanceof ConfigError && /REPLENS_SETUP_CODE/.test(e.message) && /mindestens 8 Zeichen/.test(e.message) && !e.message.includes(code),
+      (e) => e instanceof ConfigError && /REPLENS_SETUP_CODE/.test(e.message) && /at least 8 characters/.test(e.message) && !e.message.includes(code),
       code,
     );
   }

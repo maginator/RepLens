@@ -2,8 +2,8 @@ services:
   replens:
     image: ghcr.io/maginator/replens:latest
     build: .
-    # Hinter einem Reverse Proxy: "ports" entfernen oder nur lokal binden ("127.0.0.1:4318:4318")
-    # und den Proxy ins selbe Docker-Netz legen. Sonst erreichen Clients RepLens am Proxy vorbei.
+    # Behind a reverse proxy: remove "ports" or bind it locally ("127.0.0.1:4318:4318")
+    # and put the proxy into the same Docker network. Otherwise clients reach RepLens past the proxy.
     ports:
       - "4318:4318"
     volumes:
@@ -11,18 +11,18 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/Berlin
-      # REPLENS_PORT: 4318                 # Port im Container (der Port links bei "ports" muss dazu passen)
-      # REPLENS_HOST: 0.0.0.0              # Adresse, auf der RepLens lauscht
-      # REPLENS_TLS: self-signed           # off (Standard) | self-signed | file: RepLens spricht selbst HTTPS
-      # REPLENS_TLS_HOSTS: replens.lan,192.168.1.20  # Namen und Adressen im selbst signierten Zertifikat
-      # REPLENS_TLS_CERT: /data/tls/cert.pem  # Zertifikat bei REPLENS_TLS=file
-      # REPLENS_TLS_KEY: /data/tls/key.pem    # Schlüssel bei REPLENS_TLS=file
-      # REPLENS_TRUST_PROXY: "true"        # Hinter genau einem Reverse Proxy im selben Docker-Netz: X-Forwarded-* auswerten
-      # REPLENS_PUBLIC_URL: https://replens.example.org  # Öffentliche Adresse, wenn RepLens über das LAN hinaus erreichbar ist
-      # REPLENS_SETUP_CODE: ""             # Eigener Einrichtungscode statt eines zufälligen: eigener Code, mindestens 8 Zeichen
-      # REPLENS_SECRET_KEY: ""             # Schlüssel für gespeicherte Zugänge (Base64, 32 Byte) statt der Datei im Volume
-      # REPLENS_OPENGYM_ALLOW_HTTP: "true" # openGym im Heimnetz ohne HTTPS erlauben
+      # REPLENS_PORT: 4318                 # Port inside the container (the left port under "ports" must match)
+      # REPLENS_HOST: 0.0.0.0              # Address RepLens listens on
+      # REPLENS_TLS: self-signed           # off (default) | self-signed | file: RepLens speaks HTTPS itself
+      # REPLENS_TLS_HOSTS: replens.lan,192.168.1.20  # Names and addresses in the self-signed certificate
+      # REPLENS_TLS_CERT: /data/tls/cert.pem  # Certificate with REPLENS_TLS=file
+      # REPLENS_TLS_KEY: /data/tls/key.pem    # Key with REPLENS_TLS=file
+      # REPLENS_TRUST_PROXY: "true"        # Behind exactly one reverse proxy in the same Docker network: read X-Forwarded-*
+      # REPLENS_PUBLIC_URL: https://replens.example.org  # Public address when RepLens can be reached from outside the LAN
+      # REPLENS_SETUP_CODE: ""             # Your own setup code instead of a random one: at least 8 characters
+      # REPLENS_SECRET_KEY: ""             # Key for saved access data (Base64, 32 bytes) instead of the file in the volume
+      # REPLENS_OPENGYM_ALLOW_HTTP: "true" # Allow openGym on the home network without HTTPS
 
 volumes:
   replens-data:
-    name: replens-data
+    name: ${REPLENS_VOLUME:-replens-data}

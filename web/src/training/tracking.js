@@ -5,6 +5,8 @@ import { plank, torso, isTimed } from '../../../shared/exercises.js';
 import { pickSide } from '../../../shared/setflow.js';
 import { num, sec, deg } from '../../../shared/format.js';
 import { time, repCue, holdCue } from '../../../shared/texts.js';
+// The time argument of the trackers is called t, so the translation function is tr here.
+import { t as tr } from '../../../shared/i18n.js';
 
 export function createTracker({ flow, source, live, profile, target, height, drawChart, message, ui, endLesson }) {
   function show(a, phase, t) {
@@ -19,7 +21,7 @@ export function createTracker({ flow, source, live, profile, target, height, dra
     live.b = last ? sec(last.second) : '–';
     live.path = last?.path != null ? '≈ ' + Math.round(last.path) + ' cm' : '–';
     live.tempoHidden = isTimed(profile());
-    live.last = source.scale ? 'Letzte Wiederholung · Weg geschätzt' : 'Letzte Wiederholung · für cm kalibrieren';
+    live.last = tr(source.scale ? 'live.lastScaled' : 'live.lastUnscaled');
   }
 
   function graphPoint(t, a) {
@@ -46,11 +48,11 @@ export function createTracker({ flow, source, live, profile, target, height, dra
           0.055 * mid
       ) {
         source.scale = Number(height()) / mid;
-        message('Maßstab geschätzt. Stativ, Entfernung und Zoom beibehalten.');
-      } else message('Kalibrierung fehlgeschlagen. Kopf und beide Füße sichtbar halten und still stehen.');
+        message(tr('live.scaleDone'));
+      } else message(tr('live.scaleFailed'));
       flow.mode = 'preview';
       ui();
-    } else live.cue = 'Aufrecht stehen · Kopf und Füße sichtbar · ' + Math.ceil(flow.deadline - t) + ' s';
+    } else live.cue = tr('live.standStill', { seconds: Math.ceil(flow.deadline - t) });
   }
 
   function track(p, t, w, h, camera, side) {
@@ -81,7 +83,7 @@ export function createTracker({ flow, source, live, profile, target, height, dra
         drawChart(elapsed);
       }
       if (flow.mode !== 'done' && t - flow.seen > 0.45) {
-        live.cue = 'Gelenke verdeckt · Bildausschnitt prüfen';
+        live.cue = tr('live.hidden');
         live.degrees = '–';
         live.phase = 0;
       }
@@ -98,11 +100,11 @@ export function createTracker({ flow, source, live, profile, target, height, dra
     if (flow.mode === 'preview' && isTimed(id)) {
       live.degrees = deg(a);
       const within = validHold(id, a, { start: e.start, end: e.end }, incline);
-      live.cue = within ? 'Im Zielbereich · Bereit' : 'Zielbereich ' + e.start + '–' + e.end + '°';
+      live.cue = within ? tr('live.inRange') : tr('live.range', { start: e.start, end: e.end });
       return;
     }
     if (flow.mode === 'done') return;
-    live.tag = '● ' + (s ? 'RECHTS' : 'LINKS') + ' · ' + (flow.mode === 'run' ? 'LIVE' : 'KAMERA AN');
+    live.tag = '● ' + tr(s ? 'live.right' : 'live.left') + ' · ' + tr(flow.mode === 'run' ? 'live.live' : 'live.cameraOn');
     if (flow.mode === 'learn') {
       flow.lesson.sample(t, a, incline, isTimed(id) ? null : jointSample(p, s, w, h));
       live.degrees = deg(a);
@@ -113,7 +115,7 @@ export function createTracker({ flow, source, live, profile, target, height, dra
     }
     if (flow.mode !== 'run') {
       if (flow.mode === 'preview') live.degrees = deg(a);
-      live.cue = 'Gelenke erkannt · Bereit';
+      live.cue = tr('live.ready');
       return;
     }
     if (isTimed(id)) {
@@ -126,7 +128,7 @@ export function createTracker({ flow, source, live, profile, target, height, dra
       return;
     }
     if (e.joints === torso) {
-      if (flow.rest === null) live.cue = 'Ausgangslage erfassen · kurz liegen bleiben';
+      if (flow.rest === null) live.cue = tr('live.rest');
       a = flow.relative(t, a);
       if (a === null) return;
     }

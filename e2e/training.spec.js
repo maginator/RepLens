@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { exercises } from '../shared/exercises.js';
 import { signIn, call } from './auth.js';
+import { setLanguage } from '../shared/i18n.js';
+
+// The German specs read expected texts from the German catalog.
+setLanguage('de');
 
 const MOCK = 'http://127.0.0.1:4398';
 const TOKEN = 'ogt_' + 'a'.repeat(43);
@@ -21,7 +25,7 @@ async function importRoutine(page) {
   await page.getByRole('link', { name: 'Trainingsplan' }).click();
   await page.locator('#gymOpen').click();
   await page.getByRole('button', { name: 'Routinen abrufen' }).click();
-  await expect(page.locator('#gymStatus')).toHaveText('1 Routinen geladen.');
+  await expect(page.locator('#gymStatus')).toHaveText('1 Routine geladen.');
   await page.locator('#gymRoutine').selectOption({ label: 'Mock Oberkörper' });
   await page.getByRole('button', { name: 'Plan übernehmen' }).click();
   await expect(page.locator('#planTitle')).toHaveText('Mock Oberkörper');

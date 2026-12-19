@@ -8,6 +8,9 @@ import {
   routineSummary,
 } from '../shared/planstate.js'
 import { initialPlan } from '../shared/plans.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 
 const routine = {
   id: 'r1',
@@ -21,7 +24,7 @@ const imported = { scope: 'srv', unit: 'lb', routines: [routine] }
 
 test('a new plan state is the default plan', () => {
   const plan = new PlanState()
-  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle, null])
+  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle(), null])
   assert.equal(plan.unit(undefined), 'kg')
   assert.equal(plan.scope(initialPlan[0]), 'local')
 })
@@ -39,7 +42,7 @@ test('apply sets slots, key, title and active routine together, and back', () =>
   assert.equal(plan.scope(plan.slots[0]), 'srv')
   assert.equal(plan.slot(plan.slots[1].key), plan.slots[1])
   plan.apply(undefined)
-  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle, null])
+  assert.deepEqual([plan.slots, plan.key, plan.title, plan.active], [initialPlan, 'default', defaultTitle(), null])
 })
 
 test('completed counts sets of this plan and slot with a count, per side if needed', () => {
@@ -79,4 +82,35 @@ test('slot result and progress texts', () => {
     routineSummary([{ profile: 'curl' }, { profile: null }]),
     '2 Übungen · 1 mit Analyse · 1 ohne Analyse',
   )
+})
+
+test('applied routine follows locale changes without changing the source or progress', () => {
+  const plan = new PlanState()
+  const day = {
+    id: 'day', name: 'Saturday',
+    ex: [
+      { id: '0292', name: 'My row', sets: 2, repsMin: 16, reps: 24, side: true, weight: 5.5 },
+      { id: '0662', sets: 3, reps: 10, bodyweight: true },
+      { id: '0868', sets: 2, reps: 8 },
+    ],
+  }
+  plan.imported = { scope: 'server', unit: 'kg', routines: [day] }
+  plan.apply(day)
+  const [row, push, cable] = plan.slots
+  const sets = [{ slot: row, planKey: plan.key, side: 0, count: 10 }]
+  try {
+    assert.equal(row.load, '5,5 kg')
+    setLanguage('en')
+    assert.equal(row.goal, '2 × 16–24 · 8–12 per side')
+    assert.equal(row.load, '5.5 kg')
+    assert.equal(push.load, 'Body weight')
+    assert.equal(row.name, 'My row')
+    assert.equal(cable.name, 'Cable curl')
+    assert.equal(plan.info(sets, row), 'L 1/2 · R 0/2')
+  } finally {
+    setLanguage('de')
+  }
+  assert.equal(push.load, 'Körpergewicht')
+  assert.equal(cable.name, 'Kabelzug-Curl')
+  assert.match(row.goal, /je Seite/)
 })

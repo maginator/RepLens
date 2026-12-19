@@ -45,7 +45,7 @@ export async function ensureSelfSigned({ dir, hosts, run = execFileAsync }) {
   } catch (error) {
     await rm(tmpKey, { force: true });
     await rm(tmpCert, { force: true });
-    throw new Error(`Das selbst signierte Zertifikat konnte nicht erstellt werden (openssl): ${error.message}`);
+    throw new Error(`The self-signed certificate could not be created (openssl): ${error.message}`);
   }
   return { cert, key };
 }

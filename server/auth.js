@@ -76,7 +76,7 @@ export function prepareSetupCode(db, config, log) {
   }
   const code = generateCode();
   storeSetupCode(db, code);
-  log.info(`Einrichtungscode: ${code}`);
+  log.info(`Setup code: ${code} (valid until the account is created)`);
   return code;
 }
 

@@ -1,4 +1,5 @@
 import { api } from './api.js';
+import { t } from '../../../shared/i18n.js';
 
 export const session = $state({ ready: false, setup: false, authenticated: false, error: '' });
 
@@ -10,6 +11,6 @@ export async function refreshSession() {
     session.authenticated = data.authenticated === true;
     session.ready = true;
   } catch {
-    session.error = 'Die Sitzung konnte nicht geladen werden. Prüfe die Verbindung zum RepLens-Server.';
+    session.error = t('app.sessionFailed');
   }
 }

@@ -1,3 +1,4 @@
+import { t, formatNumber } from './i18n.js'
 import { angle, quality } from './motion.js'
 import { exercises, isTimed, angleName } from './exercises.js'
 
@@ -174,24 +175,14 @@ export class Lesson {
   }
   get cue() {
     if (isTimed(this.id))
-      return (
-        (this.seconds ? 'Halten' : 'Zielposition ruhig halten') +
-        ' · ' +
-        this.seconds.toFixed(1).replace('.', ',') +
-        ' / 3 s'
-      )
-    const instruction =
-      this.base === null
-        ? 'Startposition ruhig halten'
-        : this.peak
-          ? 'Bewegung beenden und zurück'
-          : 'Wiederholung beginnen'
-    return (
-      (this.retry && !this.cycles.length ? 'Ungleichmäßig · erneut starten · ' : '') +
-      instruction +
-      ' · ' +
-      this.cycles.length +
-      ' / 3'
+      return t(this.seconds ? 'calibration.hold' : 'calibration.holdStill', {
+        seconds: formatNumber(this.seconds, 1),
+      })
+    const count = this.cycles.length
+    const instruction = t(
+      this.base === null ? 'calibration.startStill' : this.peak ? 'calibration.finish' : 'calibration.begin',
+      { count },
     )
+    return this.retry && !count ? t('calibration.uneven', { instruction }) : instruction
   }
 }

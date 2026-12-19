@@ -1,241 +1,89 @@
-# RepLens
+<p align="center"><strong>English</strong> · <a href="README.de.md">Deutsch</a></p>
 
-RepLens zählt Wiederholungen und Haltezeiten aus dem Kamerabild und überträgt das Training an einen [openGym](https://github.com/DuarteSantos8/openGym)-Server. Die Bewegungsanalyse läuft im Browser. Video, Bilder und Gelenkdaten verlassen deinen Server nicht. RepLens läuft als ein Container auf dem eigenen Server und gehört einer Person: ein Passwort, kein Benutzerkonto bei einem Dritten.
+<h1 align="center"><img src="docs/replens.svg" width="275" alt="RepLens"></h1>
 
-## Testversion 0.5.0
+<p align="center"><strong>Count reps and time holds in your browser.</strong><br>
+Train with a webcam or IP camera, review your sets and export a CSV or send your workout to openGym.</p>
 
-[Kurzer Testablauf vor dem Merge](docs/TEST_0.5.0.md)
+<p align="center">
+  <a href="LICENSE"><img alt="AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0-ff8259"></a>
+  <a href="#quick-start-with-docker-compose"><img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2675ba?logo=docker&amp;logoColor=white"></a>
+  <a href="docs/TRANSLATING.md"><img alt="English &amp; Deutsch" src="https://img.shields.io/badge/UI-EN%20%7C%20DE-78e6c6"></a>
+</p>
 
-Zum Testen des Feature-Branches lokal `Start.command` im Worktree öffnen. Für Docker in diesem Verzeichnis `docker compose up -d --build` verwenden. Das veröffentlichte Image kann noch auf einem älteren Stand sein. Vor dem ersten Start mit bestehenden Daten das Volume sichern. Das Upgrade auf Schema 2 legt die Entwurfstabelle an. Für einen Rückwechsel zur Vorgängerversion die Sicherung zurückspielen.
+![Training screen with an illustrated goblet squat, three reps, 8 kg and a live knee angle of 104°](docs/screenshots/en/training.png)
+<p align="center"><em>Simulated camera and movement. RepLens draws the joint overlay and calculates the live values.</em></p>
 
-### Training einrichten
+## Quick start with Docker Compose
 
-Unter „Einstellungen → Konto“ kannst du deine Körpergröße hinterlegen. Unter „Training → Live-Optionen“ wählst du die Körperseite, die Kamera und das Bildformat. Bei verbundener Kamera und gespeicherter Größe kannst du dort den Maßstab für die Wegmessung kalibrieren. Das Fragezeichen in der Kopfzeile öffnet die Hilfe zur aktuellen Übung.
+You'll need Git and Docker with Compose. Run these commands on the machine that will host RepLens. [Moving from the local version?](docs/SELF_HOSTING.md#upgrading-from-the-local-version)
 
-Der Trainingsplan zeigt den Fortschritt pro Übung und für das gesamte Training. Zwischen den Sätzen kannst du den Plan öffnen und die nächste Übung wählen. Eine verbundene Kamera bleibt dabei aktiv. Die Bewegungsanalyse pausiert, bis du zum Training zurückkehrst.
-
-### Training fortsetzen
-
-Nach jedem beendeten Satz und jeder gültigen Korrektur schreibt RepLens einen verschlüsselten Entwurf in die SQLite-Datenbank. Warte vor dem Neuladen auf „Entwurf gespeichert“. Bei einem Verbindungsfehler den Tab offen lassen und „Erneut speichern“ wählen. Noch laufende Wiederholungen lassen sich nach einem Absturz nicht wiederherstellen.
-
-- Nach dem Anmelden oder Neuladen lassen sich Entwürfe anhand von Datum, Uhrzeit und Satzzahl auswählen. „Fortsetzen“ lädt den angewendeten Plan, die aktuelle Übung, Seite, das Gewicht, abgeschlossene Sätze und die Auswertung. Die Kamera erneut verbinden und den Maßstab bei Bedarf neu bestimmen.
-- Der Wechsel in die Einstellungen beendet einen laufenden Satz und trennt die Kamera. Plan und Ergebnisse bleiben erhalten.
-- Öffnen zwei Tabs denselben Entwurf, kann ein älterer Stand neuere Änderungen nicht überschreiben. Bei einem Konflikt die lokalen Sätze als CSV sichern und die Seite neu laden.
-- Erst „An openGym senden“ überträgt die ausgewählten Sätze. Prüfe bei geändertem Zugang die neue Zieladresse, bestätige den Zugang und sende anschließend erneut. Auch das erneute Speichern eines Tokens erfordert eine Bestätigung.
-- Nach erfolgreichem Versand wird der gesamte Entwurf gelöscht, einschließlich abgewählter Sätze. Bei Bedarf zuvor alle Sätze als CSV sichern. „Verwerfen“ löscht den gewählten Entwurf ohne Übertragung.
-
-### Was die Kamera erkennt
-
-Die Übung ergibt sich aus dem Plan und dem gewählten Profil. Die Kamera misst Winkel und Bewegungsphasen. Der Weg in Zentimetern ist eine Schätzung des vertikalen Hubs eines Körperpunkts, etwa des Handgelenks. Mehr zu den Grenzen und den [Ideen für die Bewegungsanalyse](docs/FUTURE_FEATURES.md).
-
-## Installation mit Docker Compose
-
-1. Die Datei `docker-compose.yml` aus diesem Repository in einen leeren Ordner legen.
-2. `docker compose up -d` ausführen.
-3. Die Adresse `http://<server>:4318` öffnen.
-
-Die Daten liegen im Volume `replens-data` (`/data` im Container, der Name ist in der Compose-Datei fest eingetragen): Datenbank, Schlüssel für gespeicherte Zugänge und gegebenenfalls Zertifikate. Das Image gibt es für `linux/amd64` und `linux/arm64`. Wer es selbst bauen will, führt `docker compose build` im Repository aus.
-
-Die Webcam gibt der Browser nur über HTTPS (oder auf `localhost`) frei. Für den Dauerbetrieb brauchst du also eine der Varianten unter „HTTPS“.
-
-## Erster Start
-
-Beim ersten Start schreibt RepLens genau einmal einen Einrichtungscode ins Log:
-
-```
-docker compose logs replens | grep Einrichtungscode
+```bash
+git clone https://github.com/maginator/RepLens.git
+cd RepLens
+docker compose up -d --build
+docker compose logs replens | grep "Setup code"
 ```
 
-Die Adresse im Browser öffnen, den Code und ein Passwort mit mindestens 10 Zeichen eingeben. Damit kann eine frisch gestartete Instanz nicht von Fremden in Besitz genommen werden. Wer den Code nicht aus dem Log lesen möchte, setzt ihn selbst mit `REPLENS_SETUP_CODE`: ein eigener Code mit mindestens 8 Zeichen. Kürzere Codes lehnt RepLens beim Start ab.
+Open [localhost:4318](http://localhost:4318) on the same machine. Enter the setup code from the log and choose a password with at least 10 characters. If the code hasn't appeared yet, repeat the last command.
 
-Fünf fehlgeschlagene Anmeldungen pro Minute und IP-Adresse sind erlaubt, danach wartet der Server. Die Sitzung gilt 30 Tage und verlängert sich bei Nutzung.
+1. Open **Plan** and choose your first exercise from the built-in routine.
+2. Select **Webcam** and allow camera access. The **?** button shows where to place the camera for that exercise.
+3. Choose **Start set**. Hold your starting position briefly after the countdown. Press **Space** to finish the set.
 
-### Passwort vergessen
+The default port is also reachable on your network. For a webcam on another device, [set up HTTPS](docs/SELF_HOSTING.md#https). For RTSP or RTSPS, [add an IP camera](docs/SELF_HOSTING.md#cameras) in Settings.
 
-```
-docker compose exec replens node server/cli.js reset-password
-```
+## From plan to review
 
-Der Befehl entfernt das Passwort, beendet alle Sitzungen und gibt einen neuen Einrichtungscode aus. Gespeicherte openGym-Zugänge, Kameras und Einstellungen bleiben erhalten. Ein Neustart des Containers ersetzt einen so ausgegebenen Code durch einen neuen, der dann im Log steht (oder durch `REPLENS_SETUP_CODE`).
+### Choose the next exercise
 
-## HTTPS
+Use the built-in plan or [connect your openGym server](docs/SELF_HOSTING.md#opengym) and select **Plan → Plan from openGym**. Check each suggested movement profile. Choose **Edit** to change an automatic match or pick a profile for an unfamiliar exercise. The camera stays connected while you browse the plan between sets.
 
-### Hinter einem Reverse Proxy (Normalfall)
+![Plan showing both sets of squats completed and dumbbell bench press up next](docs/screenshots/en/plan.png)
 
-RepLens spricht dann reines HTTP, der Proxy übernimmt das Zertifikat. Setze `REPLENS_TRUST_PROXY=true`, damit RepLens `X-Forwarded-Proto` und `X-Forwarded-For` auswertet. Das Cookie bekommt dann die Option `Secure`, und die Grenze für Anmeldeversuche gilt je Client-Adresse statt je Proxy.
+### Check what you recorded
 
-RepLens wertet diese Header nur aus, wenn die Verbindung von einer Loopback-Adresse oder aus einem privaten Netz kommt (10/8, 172.16/12, 192.168/16, `fc00::/7`, `fe80::/10`), also etwa vom Proxy im Docker-Netz. Der Port von RepLens sollte trotzdem nur für den Proxy erreichbar sein: Entferne in der `docker-compose.yml` den Abschnitt `ports:` oder binde ihn nur lokal (`"127.0.0.1:4318:4318"`), und lege den Proxy ins selbe Docker-Netz. Sonst erreicht ein Client im LAN RepLens am Proxy vorbei und kann `X-Forwarded-For` selbst setzen.
+In **Review**, correct reps, time and weight. **All sets as CSV** works without openGym. **Connect openGym** opens Settings and keeps your sets. Only **Send to openGym** transfers the selected sets. Confirm the destination again if you change the connection.
 
-Caddy (`Caddyfile`):
+<p align="center"><img src="docs/screenshots/en/review.png" width="680" alt="Review two recorded sets and choose which ones to send"></p>
 
-```
-replens.example.org {
-    reverse_proxy replens:4318
-}
-```
+**Save a CSV first if you need a copy.** Sending successfully removes the whole draft, including unchecked sets. **Discard** deletes a draft without sending anything.
 
-Caddy und RepLens müssen dafür im selben Docker-Netz laufen. Zugleich `REPLENS_TRUST_PROXY=true` und `REPLENS_PUBLIC_URL=https://replens.example.org` setzen.
+## What the camera measures
 
-- **Traefik:** Einen Router mit TLS-Zertifikatsauflösung auf den Dienst mit dem Port `4318` legen. Traefik sendet `X-Forwarded-*` selbst.
-- **Nginx Proxy Manager:** Einen Proxy-Host mit Ziel `replens`, Port `4318`, Schema `http` anlegen, SSL-Zertifikat anfordern und „Force SSL“ einschalten.
+You choose the exercise or import it. RepLens matches plan entries by ID or name. It uses MediaPipe in the browser to track joints, measure angles and count movement phases for the chosen profile. It does not identify the exercise or read the weight from the video.
 
-Hinweise:
+To personalise the movement thresholds, open **Movement profile → Calibrate**. Demonstrate three repetitions or hold the target position for three seconds. **Apply** saves the calibration for that exercise and side.
 
-- `REPLENS_TRUST_PROXY=true` vertraut genau einem Proxy. Liegen zwei Proxys hintereinander, sieht der Anmeldeschutz die Adresse des inneren Proxys. Dann teilen sich alle Clients eine Grenze.
-- RepLens prüft bei jedem Schreibzugriff, ob der `Origin` des Browsers zur Adresse passt. Ohne `REPLENS_PUBLIC_URL` nimmt es dafür den `Host`-Header der Anfrage. Setze `REPLENS_PUBLIC_URL`, sobald RepLens über das eigene LAN hinaus erreichbar ist. Ohne `REPLENS_TRUST_PROXY` lehnt RepLens Anfragen hinter einem Proxy mit 403 ab und nennt die Variable einmalig im Log.
-- Mit `REPLENS_PUBLIC_URL` funktionieren Anmeldung und alle Schreibzugriffe nur noch über genau diese Adresse, nicht mehr über die IP-Adresse im LAN.
+For an estimate in centimetres, save your height in [Settings → Account](docs/screenshots/en/settings.png) and calibrate under **Training → Live options**. RepLens estimates the vertical movement of a body point such as the wrist or hip. The dumbbell itself isn't tracked. Recalibrate after moving the camera or changing zoom.
 
-### Selbst signiertes Zertifikat
+### 20 movement profiles
 
-`REPLENS_TLS=self-signed` erzeugt beim ersten Start ein Zertifikat in `/data/tls/` und spricht selbst HTTPS. `REPLENS_TLS_HOSTS` nimmt die Namen und Adressen auf, unter denen du RepLens aufrufst (zum Beispiel `replens.lan,192.168.1.20`, ohne Angabe nur `localhost`). Der Browser warnt einmal, weil er das Zertifikat nicht kennt. Nach der Bestätigung gibt er die Webcam frei.
+| Group | Exercises |
+| --- | --- |
+| Legs and hips | Squats, goblet squat with dumbbell, deadlift, Romanian deadlift with dumbbells |
+| Pressing | Push-ups, dips, bench press, dumbbell bench press, shoulder press, seated dumbbell shoulder press |
+| Pulling and arms | Pull-ups, rows, one-arm bent-over dumbbell row, biceps curls, dumbbell hammer curl |
+| Shoulders and core | Lateral raise, floor crunch |
+| Timed holds | Plank, incline side plank, lateral raise hold |
 
-Das Zertifikat gilt 825 Tage. RepLens verwendet ein vorhandenes Zertifikat weiter, auch wenn sich `REPLENS_TLS_HOSTS` ändert. Für ein neues Zertifikat (neue Namen oder abgelaufen) den Ordner `/data/tls` löschen und den Container neu starten:
+## Returning to a workout
 
-```
-docker compose exec replens rm -rf /data/tls
-docker compose restart replens
-```
+RepLens saves an encrypted draft after each finished set and valid correction. Wait for **Draft saved** before reloading. If saving fails, keep the tab open and select **Save again**.
 
-### Eigenes Zertifikat
+- **Continue** restores the plan, exercise, side, weight, finished sets and analysis. Reconnect the camera. A crash can lose an unfinished rep.
+- If another tab saved a newer version, export your local sets as CSV before reloading.
+- Change language between sets in **Settings → Account**. Opening Settings ends a running set and disconnects the camera. Your plan and finished sets stay available.
+- Before sign-in, RepLens uses the last language saved in this browser, then your browser preferences, then English. The account language applies after sign-in. Imported names and saved set labels keep their original wording.
 
-`REPLENS_TLS=file` mit `REPLENS_TLS_CERT` und `REPLENS_TLS_KEY` als Pfaden zu PEM-Dateien im Container, etwa aus einem gemounteten Ordner.
+## Privacy and hosting
 
-## Umgebungsvariablen
+RepLens runs on your own server with one account. It serves the pose model locally, without an external CDN or telemetry. Webcam analysis runs in the browser. For an IP camera, the server connects to the configured stream and relays the preview to the browser.
 
-| Variable | Standard | Bedeutung |
-| --- | --- | --- |
-| `REPLENS_PORT` | `4318` | Port, auf dem RepLens lauscht. |
-| `REPLENS_HOST` | `0.0.0.0` | Adresse, auf der RepLens lauscht. `Start.command` setzt `127.0.0.1`. |
-| `REPLENS_DATA` | `/data` (Container), `./data` (lokal) | Ordner für Datenbank, Schlüssel und Zertifikate. Muss für den Benutzer `node` (UID 1000) beschreibbar sein. |
-| `REPLENS_TLS` | `off` | `off`, `self-signed` oder `file`. |
-| `REPLENS_TLS_HOSTS` | leer | Kommagetrennte Namen und IP-Adressen für das selbst signierte Zertifikat. |
-| `REPLENS_TLS_CERT` | – | Pfad zum Zertifikat bei `REPLENS_TLS=file`. |
-| `REPLENS_TLS_KEY` | – | Pfad zum Schlüssel bei `REPLENS_TLS=file`. |
-| `REPLENS_TRUST_PROXY` | `false` | `true` vertraut genau einem Reverse Proxy (`X-Forwarded-Proto`, `X-Forwarded-For`), wenn er aus Loopback oder einem privaten Netz verbindet. |
-| `REPLENS_PUBLIC_URL` | – | Öffentliche Adresse, etwa `https://replens.example.org`. Bestimmt den erwarteten `Origin` und das Cookie-Attribut `Secure`. Anmelden geht dann nur über diese Adresse. |
-| `REPLENS_SETUP_CODE` | zufällig, im Log | Eigener Einrichtungscode für die erste Einrichtung, mindestens 8 Zeichen. |
-| `REPLENS_SECRET_KEY` | Datei im Volume | Schlüssel (32 Byte, Base64) für gespeicherte Zugänge. Ohne Angabe legt RepLens `/data/secret.key` an. |
-| `REPLENS_OPENGYM_ALLOW_HTTP` | `false` | `true` erlaubt openGym über `http://` im Heimnetz (siehe unten). |
-| `NODE_EXTRA_CA_CERTS` | – | Pfad zu einer CA-Datei (PEM) im Container, wenn openGym ein Zertifikat einer eigenen CA nutzt (siehe unten). |
-| `TZ` | – | Zeitzone des Servers, zum Beispiel `Europe/Berlin`. Das Datum eines Trainings richtet sich nach der Zeitzone des Browsers. `TZ` gilt nur, wenn der Browser keine oder eine unbekannte Zeitzone schickt. |
+RepLens contacts your configured [openGym](https://github.com/DuarteSantos8/openGym) server to check access, fetch plans and send workouts on request. Only workout results such as exercise names, sets, reps, times and weights go into a workout submission. Video and joint data stay local.
 
-## Backup
+The database stores hashes of your password and session tokens. Camera links, openGym tokens and drafts are encrypted. Protect the setup code in the server log and [keep backups secure](docs/SELF_HOSTING.md#backup).
 
-Das Volume heißt `replens-data`. Halte RepLens für die Sicherung an, damit die Datenbank in einem festen Zustand ist:
+[Hosting guide](docs/SELF_HOSTING.md) · [Backup and restore](docs/SELF_HOSTING.md#backup) · [Reset password](docs/SELF_HOSTING.md#forgot-your-password) · [Run without Docker](docs/SELF_HOSTING.md#running-without-docker)
 
-```
-docker compose stop
-docker run --rm -v replens-data:/data -v "$PWD":/backup debian:trixie-slim tar czf /backup/replens-data.tar.gz -C /data .
-docker compose start
-```
-
-Wiederherstellen ersetzt den Inhalt des Volumes durch die Sicherung:
-
-```
-docker compose stop
-docker run --rm -v replens-data:/data -v "$PWD":/backup debian:trixie-slim sh -c 'find /data -mindepth 1 -delete && tar xzf /backup/replens-data.tar.gz -C /data && chown -R 1000:1000 /data'
-docker compose start
-```
-
-Im Volume liegen die Datenbank und der Schlüssel, der openGym-Token, Kamera-Links und Trainingsentwürfe verschlüsselt. Wer das Volume sichert, sichert damit Datenbank und Schlüssel gemeinsam: Wer die Sicherung lesen kann, kann auch die gespeicherten Zugänge entschlüsseln. Bewahre die Sicherung entsprechend geschützt auf. Wer das möchte, setzt `REPLENS_SECRET_KEY` und verwahrt den Schlüssel getrennt vom Volume.
-
-Eine Datenbank ohne den passenden Schlüssel bleibt benutzbar. Die gespeicherten Entwürfe und Zugänge lassen sich dann nicht mehr lesen, RepLens meldet das in den Einstellungen, und du gibst sie neu ein.
-
-## Kameras
-
-IP-Kameras legst du unter „Einstellungen → Kameras“ an. RepLens speichert den Link verschlüsselt und zeigt ihn nur auf Anforderung.
-
-- Erlaubt sind `rtsp://` und `rtsps://` zu privaten IPv4-Adressen (10/8, 172.16/12, 192.168/16), per TCP. Höchstens zwei Streams gleichzeitig.
-- Verwende **keine `.local`-Namen**. Im Container lösen mDNS-Namen in der Regel nicht auf. Eine IP-Adresse oder ein per DNS auflösbarer Name funktioniert.
-- Der Container erreicht das LAN über das Docker-Netz per NAT. Läuft die Kamera in einem anderen VLAN, muss die Firewall das erlauben.
-- Bei RTSPS mit selbst signiertem Zertifikat zeigt RepLens den SHA-256-Fingerabdruck. Vergleiche ihn mit einer vertrauenswürdigen Kopie des Gerätezertifikats und bestätige ihn nur bei Übereinstimmung. Ändert sich das Zertifikat später, fragt RepLens erneut.
-- Für RTSPS auf Port 7441 entfernt RepLens die Option `enableSrtp` und überträgt das Video innerhalb der TLS-Verbindung. Es gibt keinen automatischen Wechsel auf unverschlüsseltes RTSP. Verwende unverschlüsseltes RTSP nur in einem vertrauenswürdigen Netz.
-- FFmpeg liefert die Vorschau mit bis zu 1280 Pixeln an der langen Seite und 15 Bildern pro Sekunde. Das Image enthält FFmpeg mit TLS-Unterstützung.
-
-## openGym
-
-1. Auf dem eigenen openGym-Server unter Einstellungen → Integrationen → API-Tokens einen Schlüssel mit Leserechten für „Pläne und Routinen“ erstellen. Zum Speichern zusätzlich „Workouts · Direkt ändern“ aktivieren. Dafür muss der Server [API-Tokens](https://github.com/DuarteSantos8/openGym/blob/main/docs/API_TOKENS.md) unterstützen.
-2. In RepLens unter „Einstellungen → openGym“ die HTTPS-Basisadresse (ohne API-Pfad) und den Schlüssel eintragen. RepLens speichert die Basisadresse und verschlüsselt den Schlüssel auf dem Server. Der Browser bekommt den Schlüssel nie zurück.
-3. Unter „Trainingsplan → Plan aus openGym“ die Routinen abrufen, den gewünschten Plan übernehmen und eine Übung auswählen. Über „Abschluss“ lassen sich die Sätze prüfen und senden.
-
-Standardmäßig ist nur `https://` erlaubt, `http://` nur für `localhost`, `127.0.0.1` und `[::1]`.
-
-Erreicht RepLens openGym nicht, antwortet es mit 502 und schreibt den Grund als Code ins Log (etwa `ECONNREFUSED`, `ENOTFOUND` oder `UNABLE_TO_VERIFY_LEAF_SIGNATURE`), ohne Adresse und Token:
-
-```
-docker compose logs replens | grep openGym
-```
-
-### openGym mit einem Zertifikat einer eigenen CA
-
-Nutzt openGym ein Zertifikat einer eigenen (privaten) CA, kennt Node.js diese CA nicht, und die Verbindung scheitert. Lege die CA als PEM-Datei neben die `docker-compose.yml`, binde sie ein und nenne sie in `NODE_EXTRA_CA_CERTS`:
-
-```
-    volumes:
-      - replens-data:/data
-      - ./ca.pem:/certs/ca.pem:ro
-    environment:
-      NODE_EXTRA_CA_CERTS: /certs/ca.pem
-```
-
-### openGym im Heimnetz über HTTP
-
-Mit `REPLENS_OPENGYM_ALLOW_HTTP=true` ist `http://` zusätzlich für Ziele im Heimnetz erlaubt: IPv4-Adressen in 10/8, 172.16/12 und 192.168/16 sowie Hostnamen ohne Punkt, etwa Docker-Dienstnamen wie `opengym`. RepLens löst den Namen vor der Anfrage auf und lehnt öffentliche Adressen ab. Ein Rest bleibt: Die Anfrage löst den Namen selbst noch einmal auf, ein Angreifer, der den DNS-Eintrag zwischen Prüfung und Anfrage ändert (DNS-Rebinding), könnte das Ziel austauschen. Das setzt voraus, dass er deinen DNS-Server kontrolliert. Der Token geht bei HTTP zudem unverschlüsselt durchs Netz. Schalte die Option nur in einem Netz ein, dem du traust.
-
-## Datenschutz
-
-- Video, Bilder und Gelenkdaten bleiben im Browser und auf deinem Server. Es gibt keine Telemetrie und keine externen CDNs. Die MediaPipe-Dateien liefert RepLens selbst aus.
-- Einziger Aufruf nach außen ist der zum konfigurierten openGym-Server.
-- openGym-Token, Kamera-Links, Passwort und Sitzungstoken stehen nicht im Klartext in der Datenbank, im Log oder in Prozessargumenten. Das Passwort liegt als Hash vor, Token und Links verschlüsselt (AES-256-GCM). Ausnahmen sind der einmalig geloggte Einrichtungscode und „Anzeigen“ in den Kameraeinstellungen.
-- Gesendet wird nur das Ergebnis des Trainings (Übungen, Sätze, Wiederholungen, Zeiten, Gewicht), keine Bilder.
-
-## Lokal ohne Docker
-
-Voraussetzungen sind Node.js 24 oder neuer und für IP-Kameras FFmpeg mit TLS im Suchpfad.
-
-- `npm install`, `npm run build` und `npm start` starten RepLens auf `http://localhost:4318` mit den Daten in `./data`. `npm start` lauscht dabei auf allen Adressen (`0.0.0.0`), RepLens ist also auch aus dem LAN erreichbar. Nur lokal geht es mit `REPLENS_HOST=127.0.0.1 npm start`.
-- Der Starter `Start.command` (macOS, zsh) macht das in einem Schritt: Er installiert bei Bedarf, baut die Oberfläche, lauscht nur auf `127.0.0.1` und öffnet den Browser.
-
-Auch lokal gilt die Anmeldung mit dem Einrichtungscode aus dem Terminal.
-
-## Umstieg von der lokalen Version
-
-Die frühere lokale Version speicherte Zuordnungen und persönliche Profile im Browser. RepLens übernimmt sie beim ersten Anmelden auf den Server, aber nur aus dem Browser unter derselben Adresse (`http://127.0.0.1:4318`). Unter der Adresse des Containers sieht der Browser diese Daten nicht.
-
-So bleiben sie erhalten:
-
-1. Die neue Version einmal lokal mit `Start.command` starten. Sie läuft auf `http://127.0.0.1:4318`.
-2. Mit dem Einrichtungscode aus dem Terminal einrichten oder anmelden. RepLens übernimmt die Einstellungen aus dem Browser nach `./data`.
-3. RepLens lokal beenden und `./data` samt `secret.key` ins Volume kopieren. Die Dateien müssen dem Benutzer mit UID 1000 gehören:
-
-   ```
-   docker compose create
-   docker run --rm -v replens-data:/data -v "$PWD/data":/src:ro debian:trixie-slim sh -c 'cp -a /src/. /data/ && chown -R 1000:1000 /data'
-   docker compose start
-   ```
-
-   `docker compose create` legt das Volume an, ohne RepLens zu starten. Das Passwort und alles, was du lokal eingerichtet hast, kommen mit.
-
-Wer das nicht möchte, ordnet die Übungen im Container neu zu. In beiden Fällen dieselbe openGym-Adresse wie bisher eintragen: Die Zuordnungen hängen an dieser Adresse.
-
-## Entwicklung
-
-- `npm run dev` startet die Oberfläche mit Vite (der Server läuft getrennt mit `npm start`).
-- `npm test` startet die Server- und Logiktests von Node.
-- `npm run e2e` baut die Oberfläche in einer Testvariante und führt die Playwright-Tests aus.
-- `npm run build` schreibt die Produktionsoberfläche nach `dist/web`.
-- Verzeichnisse: `server/` (Fastify, SQLite, Kamera und openGym), `shared/` (Logik für Server und Browser), `web/` (Svelte-Oberfläche), `e2e/` (Browser-Tests).
-
-Bei Pull Requests nach `main` laufen Produktionsbuild, Node-Tests und Playwright-Tests. Der Job zum Veröffentlichen des Images bleibt dabei deaktiviert.
-
-Veröffentlicht wird über den Workflow `.github/workflows/image.yml`: Ein Tag `v*` führt die Tests aus und baut das Image für `linux/amd64` und `linux/arm64` nach `ghcr.io/maginator/replens`. `latest` bekommt nur ein Tag ohne Zusatz wie `-rc.1`. Ein manueller Lauf veröffentlicht nur ein Image mit dem Commit als Tag (`sha-…`). Nach der ersten Veröffentlichung muss das Paket auf GitHub unter Packages → Package settings auf „Public“ gestellt werden, sonst kann `docker compose pull` es ohne Anmeldung nicht laden.
-
-## Lizenz
-
-RepLens steht unter der [GNU Affero General Public License, Version 3](LICENSE) (AGPL-3.0-only). Da RepLens als Netzwerkdienst läuft, verlangt die Lizenz, dass Nutzer an den Quellcode kommen: Einstellungen → Über RepLens verlinkt das Repository.
-
-Mitgelieferte Fremdteile:
-
-- [MediaPipe Tasks Vision 0.10.22-rc.20250304](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304) und [Pose Landmarker Lite, float16, Version 1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) unter Apache 2.0, siehe `web/public/vendor/LICENSE.txt`.
-- FFmpeg aus dem Debian-Paket im Image, unter den Lizenzen von Debian (überwiegend LGPL 2.1 oder später, je nach Bauart GPL).
-- Node.js, Fastify, better-sqlite3 und Svelte mit ihren jeweiligen Lizenzen (MIT).
+[Development](docs/SELF_HOSTING.md#development) · [Translations](docs/TRANSLATING.md) · [Tracking ideas (German)](docs/FUTURE_FEATURES.md) · [AGPL-3.0-only](LICENSE) · [Third-party licenses](docs/SELF_HOSTING.md#license)

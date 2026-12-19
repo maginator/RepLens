@@ -3,6 +3,8 @@ import {
   resolveRoutine,
   personalSettings,
   setPreferenceStore,
+  accountLanguage,
+  saveLanguage,
 } from '../shared/preferences.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,6 +20,9 @@ import {
   largestMotion,
 } from '../shared/calibration.js'
 import { buildWorkout } from '../server/workout.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 
 test('plan matches variants, flags ambiguous names, respects manual decisions and modes', () => {
   const r = {
@@ -209,4 +214,14 @@ test('a fresh preferences response replaces the previous session cache', () => {
   changeMapping('one', { gymId: 'mine', timed: false }, 'curl')
   setPreferenceStore({ get: () => 'push' })
   assert.equal(resolveRoutine(data, r)[0].profile, 'push')
+})
+
+test('the language preference keeps only bundled language codes', () => {
+  const values = new Map()
+  setPreferenceStore({ get: (k) => values.get(k) ?? null, set: (k, v) => (values.set(k, v), true) })
+  assert.equal(accountLanguage(), null)
+  assert.equal(saveLanguage('en'), true)
+  assert.equal(accountLanguage(), 'en')
+  assert.equal(saveLanguage('klingon'), false)
+  assert.equal(accountLanguage(), 'en')
 })

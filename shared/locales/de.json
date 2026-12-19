@@ -1,0 +1,815 @@
+{
+  "_meta": {
+    "name": "Deutsch",
+    "csv": {
+      "separator": ";",
+      "decimal": ","
+    }
+  },
+  "test": {
+    "hello": "Hallo {name}",
+    "sets": {
+      "one": "{count} Satz",
+      "other": "{count} Sätze"
+    }
+  },
+  "exercises": {
+    "goblet": {
+      "name": "Goblet-Kniebeuge mit Kurzhantel",
+      "guide": "Von der Seite filmen. Hüfte, Knie und Füße durchgehend im Bild halten.",
+      "first": "Senken",
+      "second": "Aufstehen",
+      "pathName": "Hüfte"
+    },
+    "dbbench": {
+      "name": "Bankdrücken mit Kurzhanteln",
+      "guide": "Schräg von der Seite filmen. Beide Enden der Armbewegung müssen sichtbar sein.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Handgelenk"
+    },
+    "dbrow": {
+      "name": "Einarmiges vorgebeugtes Rudern mit Kurzhantel",
+      "guide": "Seitlich zum arbeitenden Arm filmen. Nach jeder Seite beenden und die Seite wechseln.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "rdl": {
+      "name": "Rumänisches Kreuzheben mit Kurzhanteln",
+      "guide": "Aufrecht beginnen. Seitlich auf Hüfthöhe filmen, sodass Schulter, Hüfte und Knie sichtbar sind.",
+      "first": "Senken",
+      "second": "Aufrichten",
+      "pathName": "Handgelenk"
+    },
+    "seated": {
+      "name": "Sitzendes Schulterdrücken mit Kurzhanteln",
+      "guide": "Leicht schräg von vorne filmen. Von der Schulter bis über die gestreckten Arme Platz lassen.",
+      "first": "Drücken",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "crunch": {
+      "name": "Crunch am Boden",
+      "guide": "Seitlich auf Bodenhöhe filmen. Zu Beginn eine Sekunde flach liegen. Schulter und Hüfte freihalten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Schulter"
+    },
+    "hold": {
+      "name": "Schräger Seitstütz mit Körpergewicht",
+      "guide": "Von vorn filmen, Schulter bis Fuß im Bild. Die Uhr zählt bei sichtbarer, annähernd gerader Körperlinie.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Hüfte"
+    },
+    "hammer": {
+      "name": "Hammer-Curl mit Kurzhantel",
+      "guide": "Seitlich zum arbeitenden Arm filmen. Griffart wird nicht erkannt. Bei parallelen Curls einen Arm auswerten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "front": {
+      "name": "Plank",
+      "guide": "Seitlich auf Bodenhöhe filmen. Schulter, Hüfte und Knöchel müssen sichtbar sein.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Hüfte"
+    },
+    "raise": {
+      "name": "Seitheben",
+      "guide": "Frontal filmen. Mit abgesenktem Arm beginnen. Hüfte, Schulter und Ellbogen im Bild halten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Ellbogen"
+    },
+    "raiseHold": {
+      "name": "Seitheben · halten",
+      "guide": "Frontal filmen. Die Uhr läuft, solange der sichtbare Oberarm im Zielbereich zum Rumpf bleibt.",
+      "first": "Halten",
+      "second": "Pause",
+      "pathName": "Ellbogen"
+    },
+    "curl": {
+      "name": "Bizepscurls",
+      "guide": "Seitlich zum arbeitenden Arm. Schulter, Ellbogen und Hand im Bild halten.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "squat": {
+      "name": "Kniebeugen",
+      "guide": "Von der Seite filmen. Hüfte, Knie und Füße müssen durchgehend sichtbar sein.",
+      "first": "Senken",
+      "second": "Aufstehen",
+      "pathName": "Hüfte"
+    },
+    "push": {
+      "name": "Liegestütze",
+      "guide": "Kamera seitlich auf Bodennähe. Den ganzen Körper im Querformat erfassen.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Schulter"
+    },
+    "press": {
+      "name": "Schulterdrücken",
+      "guide": "Leicht schräg von vorn filmen. Platz für die Hände über dem Kopf lassen.",
+      "first": "Drücken",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "bench": {
+      "name": "Bankdrücken",
+      "guide": "Schräg von der Seite filmen. Schulter, Ellbogen und Handgelenk frei sichtbar halten.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Handgelenk"
+    },
+    "row": {
+      "name": "Rudern",
+      "guide": "Für vorgebeugtes Rudern seitlich filmen. Den näheren Arm freihalten.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    },
+    "pull": {
+      "name": "Klimmzüge",
+      "guide": "Schräg von vorne filmen. Die Stange und beide Ellbogen im Bild halten.",
+      "first": "Ziehen",
+      "second": "Senken",
+      "pathName": "Schulter"
+    },
+    "dip": {
+      "name": "Dips",
+      "guide": "Von der Seite filmen. Der Holm darf den Ellbogen nicht verdecken.",
+      "first": "Senken",
+      "second": "Drücken",
+      "pathName": "Schulter"
+    },
+    "hinge": {
+      "name": "Kreuzheben",
+      "guide": "Seitlich auf Hüfthöhe filmen. Die Zählung beginnt in der unteren Position.",
+      "first": "Heben",
+      "second": "Senken",
+      "pathName": "Handgelenk"
+    }
+  },
+  "joints": {
+    "shoulder": "Schulter",
+    "torso": "Rumpfneigung",
+    "plank": "Körperlinie",
+    "elbow": "Ellbogen",
+    "hip": "Hüfte",
+    "knee": "Knie"
+  },
+  "plan": {
+    "defaultTitle": "Einfacher Start",
+    "goal": {
+      "reps": "{sets} × {range}",
+      "time": "{sets} × {range} s",
+      "repsPerSide": "{sets} × {range} · {perSide} je Seite",
+      "timePerSide": "{sets} × {range} s je Seite",
+      "variable": "Variable Sätze"
+    },
+    "load": {
+      "weight": "{weight} {unit}",
+      "bodyweight": "Körpergewicht"
+    },
+    "unnamed": "Übung {id}",
+    "status": {
+      "noAnalysis": "Ohne Analyse",
+      "open": "Offen",
+      "upper": "Oberes Ziel erreicht",
+      "reached": "Ziel erreicht",
+      "below": "Unter Ziel"
+    },
+    "progress": "{done} / {supported} Übungen",
+    "progressUnanalysed": "{done} / {supported} Übungen · {unanalysed} ohne Analyse",
+    "summary": "{total} Übungen · {analysed} mit Analyse",
+    "summaryUnanalysed": "{total} Übungen · {analysed} mit Analyse · {unanalysed} ohne Analyse",
+    "kicker": "Trainingsplan · {source}",
+    "standard": "Standard",
+    "import": "Plan aus openGym",
+    "cameraActive": "Kamera aktiv · Zur Vorschau",
+    "completedLabel": "Abgeschlossene Übungen",
+    "allDone": "Alle Übungen abgeschlossen",
+    "setsInfo": "{info} Sätze",
+    "setsLabel": "Sätze"
+  },
+  "texts": {
+    "limits": {
+      "torso": "Gezählt wird eine Änderung der Rumpfneigung um {end}° und eine Rückkehr auf höchstens {start}° über der Ausgangslage.",
+      "raiseHold": "Zeit im Bereich von {start}° bis {end}° zwischen Rumpf und Oberarm auf der gewählten Seite.",
+      "plank": "Haltezeit bei sichtbarer Schulter, Hüfte und Knöchel und einer Körperlinie ab {start}° in annähernd waagerechter oder schräger Lage. Die Kamera kann nicht prüfen, ob der Körper abgestützt ist.",
+      "down": "Für {name} wird der Winkel am Gelenk „{joint}“ verwendet. Gezählt wird nach einem Wechsel von mindestens {start}° auf höchstens {end}° und wieder zurück.",
+      "up": "Für {name} wird der Winkel am Gelenk „{joint}“ verwendet. Gezählt wird nach einem Wechsel von höchstens {start}° auf mindestens {end}° und wieder zurück."
+    },
+    "countHold": "Halten · s",
+    "countReps": "Wiederholungen",
+    "chartTorso": "Rumpfneigung Δ",
+    "chartPlank": "Körperlinie",
+    "chartAngle": "{joint}winkel",
+    "path": "{name} ↕",
+    "phase": {
+      "ready": "Bereit",
+      "hold": "Halten",
+      "pause": "Pause",
+      "goal": "Ziel",
+      "start": "Start",
+      "turn": "Wende"
+    },
+    "tune": {
+      "cancel": "Messung abbrechen",
+      "personalHold": "Persönliches Profil · {start}–{end}°",
+      "personalReps": "Persönliches Profil · {start}° → {end}°",
+      "calibrate": "Bewegungsprofil · Kalibrieren"
+    },
+    "cue": {
+      "lie": "Kurz liegen bleiben",
+      "armDown": "Arm unten kurz halten",
+      "bent": "Gebeugte Startposition kurz halten",
+      "straight": "Gestreckte Startposition kurz halten",
+      "start": "Startposition erkannt",
+      "turn": "Wendepunkt erreicht"
+    },
+    "hold": {
+      "reached": "{seconds} Sekunden erreicht",
+      "running": "Zeit läuft",
+      "raisePause": "Pause · Ziel {start}–{end}°",
+      "paused": "Zeit pausiert · Körperlinie prüfen"
+    },
+    "load": {
+      "plain": "Gewicht · {unit}",
+      "each": "Gewicht · {unit} je Hantel",
+      "total": "Gewicht · {unit} gesamt"
+    }
+  },
+  "personal": {
+    "side": {
+      "auto": "Automatische Seite",
+      "left": "Links",
+      "right": "Rechts"
+    },
+    "holdRange": "Haltebereich {start} – {end}",
+    "thresholds": "Zählschwellen {start} → {end} → {start}",
+    "profile": "{name} · {joint} · {side}",
+    "headingResult": "Messung prüfen",
+    "heading": "Bewegungsprofil",
+    "kind": {
+      "proposal": "Vorschlag",
+      "personal": "Persönlich",
+      "standard": "Standard"
+    },
+    "heldThree": "3 s gehalten",
+    "repsThree": "3 Wdh. von {from} bis {to} · typisches Tempo {tempo}",
+    "howResult": "Übernehmen speichert die Schwellen für diese Übung und Seitenwahl auf dem RepLens-Server. Die Messung zählt nicht als Satz.",
+    "howHold": "Nach dem Countdown die gewünschte Position drei Sekunden ruhig halten.",
+    "howReps": "Nach dem Countdown die Startposition kurz halten. Dann drei gleichmäßige Wiederholungen mit Rückkehr zur Startposition ausführen.",
+    "dominant": "Größte sichtbare Winkeländerung im Bild bei {name} (ca. {range}). ",
+    "otherAngle": "Bei einem anderen Kamerawinkel erneut messen.",
+    "connectFirst": "Verbinde zuerst eine Kamera, um persönliche Werte zu messen.",
+    "startsIn": "Nach 5 Sekunden beginnt die Messung. Bei einem anderen Kamerawinkel erneut messen. Es werden nur Messwerte gespeichert.",
+    "repeat": "Wiederholen",
+    "start": "Messung starten · 5 s",
+    "reset": "Standardwerte",
+    "learn": "Neu messen",
+    "accept": "Übernehmen"
+  },
+  "calibration": {
+    "hold": "Halten · {seconds} / 3 s",
+    "holdStill": "Zielposition ruhig halten · {seconds} / 3 s",
+    "startStill": "Startposition ruhig halten · {count} / 3",
+    "finish": "Bewegung beenden und zurück · {count} / 3",
+    "begin": "Wiederholung beginnen · {count} / 3",
+    "uneven": "Ungleichmäßig · erneut starten · {instruction}"
+  },
+  "variants": {
+    "id0868": "Kabelzug-Curl",
+    "id0166": "Hammer-Curl am Kabelzug",
+    "id0318": "Schrägbank-Curl",
+    "id0297": "Konzentrationscurl",
+    "id0085": "Rumänisches Kreuzheben mit Langhantel",
+    "id6552": "Rumänisches Kreuzheben am Kabelzug",
+    "id4861": "Rumänisches Kreuzheben mit Kettlebell",
+    "id0042": "Frontkniebeuge",
+    "id3948": "Air Squat",
+    "id0534": "Goblet Squat mit Kettlebell",
+    "id0047": "Schrägbankdrücken",
+    "id0314": "Schrägbankdrücken mit Kurzhanteln",
+    "id0091": "Schulterdrücken mit Langhantel im Sitzen",
+    "id0861": "Kabelrudern im Sitzen",
+    "id1350": "Rudern an der Maschine",
+    "id1326": "Klimmzug im Untergriff",
+    "id0283": "Diamant-Liegestütz",
+    "id0715": "Seitstütz",
+    "id1470": "Seitlicher Plank",
+    "id2135": "Plank mit Zusatzgewicht",
+    "id0178": "Seitheben am Kabelzug",
+    "id0192": "Einarmiges Seitheben am Kabelzug",
+    "id0355": "Einarmiges Seitheben",
+    "id0396": "Seitheben im Sitzen",
+    "id2234": "Seitheben im Stehen",
+    "id0907": "Seitheben mit Band",
+    "id0584": "Seitheben an der Maschine",
+    "id2290": "Bulgarian Split Squat mit Kurzhanteln",
+    "id0781": "Split Squat",
+    "id2960": "Split Squat mit Kurzhanteln"
+  },
+  "mapping": {
+    "edit": "Ändern",
+    "label": "Bewegungsprofil für {name}",
+    "auto": "Auto · {name}",
+    "check": "Prüfen · {name}?",
+    "choose": "Profil wählen …",
+    "suggestion": "Vorschlag · {name}",
+    "sidePlank": "Seitstütz"
+  },
+  "csv": {
+    "head": {
+      "set": "Satz",
+      "exercise": "Übung",
+      "side": "Seite",
+      "planned": "Plangewicht",
+      "weight": "Gewicht",
+      "weightUnit": "Gewichtseinheit",
+      "duration": "Dauer (s)",
+      "total": "Gesamt",
+      "unit": "Einheit",
+      "detected": "Automatisch",
+      "rep": "Wdh. Nr.",
+      "phase1": "Phase 1",
+      "time1": "Zeit 1 (s)",
+      "phase2": "Phase 2",
+      "time2": "Zeit 2 (s)",
+      "min": "Minimum (Grad)",
+      "max": "Maximum (Grad)",
+      "point": "Körperpunkt",
+      "path": "Vertikaler Weg ca. (cm)",
+      "forearm": "Unterarm zur Senkrechten unten (Grad)"
+    },
+    "right": "rechts",
+    "left": "links",
+    "reps": "Wdh.",
+    "seconds": "s"
+  },
+  "app": {
+    "home": "RepLens Training",
+    "navigation": "Hauptnavigation",
+    "training": "Training",
+    "plan": "Trainingsplan",
+    "review": "Abschluss",
+    "settings": "Einstellungen",
+    "help": "Hilfe",
+    "logout": "Abmelden",
+    "retry": "Erneut versuchen",
+    "loading": "RepLens wird geladen.",
+    "logoutHeld": "Abmeldung angehalten. Dein Entwurf konnte nicht gespeichert werden.",
+    "logoutFailed": "Abmeldung nicht bestätigt. Prüfe die Verbindung und versuche es erneut.",
+    "sessionFailed": "Die Sitzung konnte nicht geladen werden. Prüfe die Verbindung zum RepLens-Server.",
+    "insecure": "Diese Verbindung ist nicht verschlüsselt. Die Webcam funktioniert so nicht, und die Anmeldung ist ungeschützt."
+  },
+  "setup": {
+    "title": "Einrichten",
+    "hintBefore": "Den Einrichtungscode findest du im Log des Servers oder in ",
+    "hintAfter": ".",
+    "code": "Einrichtungscode",
+    "password": "Passwort (mindestens 10 Zeichen)",
+    "submit": "Einrichten",
+    "failed": "Einrichten ist fehlgeschlagen."
+  },
+  "login": {
+    "title": "Anmelden",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "failed": "Anmelden ist fehlgeschlagen."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "sections": "Bereiche",
+    "account": "Konto",
+    "cameras": "Kameras",
+    "opengym": "openGym",
+    "about": "Über RepLens"
+  },
+  "account": {
+    "title": "Konto",
+    "language": "Sprache",
+    "languageFailed": "Die Sprache konnte nicht gespeichert werden. Prüfe die Verbindung und versuche es erneut.",
+    "heightHint": "Die Körpergröße hilft RepLens, den Bewegungsweg in Zentimetern zu schätzen. Zum Zählen der Wiederholungen ist sie optional.",
+    "height": "Körpergröße (cm)",
+    "optional": "Optional",
+    "saveHeight": "Größe speichern",
+    "heightRemoved": "Körpergröße entfernt.",
+    "heightSaved": "Körpergröße gespeichert.",
+    "heightFailed": "Speichern fehlgeschlagen. Die Änderung gilt nur in diesem Tab.",
+    "passwordTitle": "Passwort ändern",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort (mindestens 10 Zeichen)",
+    "changePassword": "Passwort ändern",
+    "passwordChanged": "Passwort geändert. Andere Geräte wurden abgemeldet.",
+    "passwordFailed": "Das Passwort konnte nicht geändert werden.",
+    "wrongPassword": "Das aktuelle Passwort stimmt nicht.",
+    "weakPassword": "Das neue Passwort braucht mindestens 10 Zeichen."
+  },
+  "cameras": {
+    "title": "Kameras",
+    "intro": "Speichere hier deine IP-Kameras für das Training. Eine Webcam kannst du direkt im Training starten.",
+    "none": "Noch keine Kamera gespeichert.",
+    "name": "Name",
+    "rename": "Umbenennen",
+    "frame": "Bildausschnitt",
+    "frames": {
+      "original": "Original",
+      "portrait": "9:16 · Zuschnitt",
+      "left": "Nach links gedreht",
+      "right": "Nach rechts gedreht"
+    },
+    "link": "Link",
+    "show": "Anzeigen",
+    "hide": "Verbergen",
+    "trusted": "Zertifikat vertraut",
+    "untrusted": "Zertifikat noch nicht bestätigt",
+    "resetTrust": "Zertifikat zurücksetzen",
+    "remove": "Entfernen",
+    "addTitle": "Kamera hinzufügen",
+    "add": "Hinzufügen",
+    "linkPlaceholder": "rtsp://benutzer:passwort@192.168.1.10:554/stream",
+    "invalidLink": "Der Link ist ungültig. Erlaubt sind rtsp:// und rtsps:// mit einer Adresse aus dem eigenen Netz (10.x, 172.16–31.x, 192.168.x).",
+    "invalid": "Die Eingabe ist ungültig.",
+    "unreadable": "Der gespeicherte Link ist nicht lesbar. Bitte den Link neu eintragen.",
+    "failed": "Das hat nicht geklappt."
+  },
+  "opengym": {
+    "intro": "Verbinde deinen Server, um Routinen abzurufen und abgeschlossene Trainings zu übertragen.",
+    "configured": "Zugang gespeichert. Du kannst jetzt im Trainingsplan Routinen abrufen.",
+    "base": "Adresse des Servers",
+    "token": "Schlüssel",
+    "tokenStored": "Gespeichert. Zum Ersetzen neu eintragen.",
+    "insecure": "Die Adresse beginnt mit http:. Der Schlüssel wird unverschlüsselt übertragen. Verwende das nur im eigenen Netz.",
+    "save": "Speichern",
+    "test": "Verbindung testen",
+    "disconnect": "Trennen",
+    "saved": "Gespeichert.",
+    "tested": "Verbindung erfolgreich.",
+    "removed": "Verbindung getrennt.",
+    "invalid": "Adresse oder Schlüssel sind ungültig.",
+    "unauthorized": "openGym hat den Schlüssel abgelehnt.",
+    "forbidden": "Dem Schlüssel fehlen Rechte.",
+    "notFound": "openGym hat die Schnittstelle nicht gefunden.",
+    "unreadable": "Der gespeicherte Schlüssel ist nicht lesbar. Bitte den Schlüssel neu eintragen.",
+    "notConfigured": "openGym ist noch nicht verbunden.",
+    "unreachable": "openGym ist nicht erreichbar oder antwortet unerwartet."
+  },
+  "about": {
+    "title": "Über RepLens",
+    "version": "Version {version}",
+    "tech": "Technik und Lizenz",
+    "source": "Quellcode",
+    "inspiredBy": "Inspiriert von",
+    "inspiration": "AI Form Check von Arshman Khalid",
+    "mediapipe": ". Verwendet Google MediaPipe Tasks Vision 0.10.22-rc.20250304 und Pose Landmarker Lite (float16, Version 1). Copyright The MediaPipe Authors. Bibliothek und Modell werden lokal geladen.",
+    "apache": "Apache-Lizenz 2.0"
+  },
+  "errors": {
+    "unknown": "Das hat nicht geklappt.",
+    "network": "RepLens-Server nicht erreichbar.",
+    "origin": "Der Server hat die Anfrage abgelehnt, weil die Adresse nicht passt. Läuft RepLens hinter einem Reverse Proxy, setze REPLENS_TRUST_PROXY=true oder REPLENS_PUBLIC_URL. Details stehen im Log des Containers.",
+    "invalid-code": "Der Einrichtungscode stimmt nicht.",
+    "weak-password": "Das Passwort braucht mindestens 10 Zeichen.",
+    "too-many-attempts": "Zu viele Versuche. Bitte eine Minute warten.",
+    "already-set-up": "RepLens ist bereits eingerichtet.",
+    "wrong-password": "Das Passwort stimmt nicht.",
+    "setup-required": "RepLens ist noch nicht eingerichtet.",
+    "unauthenticated": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
+    "json-required": "Die Anfrage wurde abgelehnt.",
+    "not-found": "Nicht gefunden.",
+    "internal": "Fehler auf dem RepLens-Server. Details stehen im Log.",
+    "invalid": "Die Eingabe ist ungültig.",
+    "too-large": "Die Daten sind zu groß.",
+    "missing": "Nicht gefunden.",
+    "secret-unreadable": "Gespeicherte Zugangsdaten sind nicht lesbar. Bitte neu eintragen.",
+    "not-configured": "openGym ist noch nicht verbunden.",
+    "destination-changed": "Das openGym-Ziel hat sich geändert.",
+    "draft-changed": "Der Entwurf wurde inzwischen an anderer Stelle geändert.",
+    "certificate": "Das Zertifikat der Kamera konnte nicht gelesen werden.",
+    "fingerprint": "Das Zertifikat der Kamera muss bestätigt werden."
+  },
+  "help": {
+    "title": "Hilfe",
+    "setup": {
+      "title": "Kamera aufstellen und Training starten",
+      "sources": "Wähle „IP-Kamera“ für einen Netzwerkstream oder „Webcam“ für eine lokale Kamera. Unter „Live-Optionen“ wählst du Gerät, Bildformat und Körperseite.",
+      "framing": "„Original“ zeigt den gesamten Stream. Für ein unbeschnittenes Hochformat die Kamera seitlich aufstellen und das Bild um 90° drehen. „9:16 · Zuschnitt“ entfernt dagegen die Seiten eines Querbilds.",
+      "steps": {
+        "camera": "Kamera stabil aufstellen und den Bildausschnitt während des Satzes beibehalten. Nur eine Person im Bild. Übung wählen und Ausrichtung vor der Kalibrierung prüfen.",
+        "side": "Prüfe, ob die grünen Linien auf der richtigen Körperseite liegen. Links und rechts beziehen sich auf die trainierende Person. Bei einer falschen Zuordnung die Seite manuell wählen.",
+        "scale": "Optional unter „Einstellungen → Konto“ die Körpergröße speichern. Im Training unter „Live-Optionen“ „Maßstab in cm“ drücken. In derselben Entfernung wie beim Training aufrecht stehen, vom Kopf bis zu den Füßen im Bild. Die App schätzt den Maßstab aus Augenhöhe und Fersenposition. Nach einem Kamerawechsel, Zoom oder Standortwechsel erneut kalibrieren.",
+        "profile": "Unter „Bewegungsprofil · Kalibrieren“ kannst du drei Wiederholungen vormachen oder die Zielposition drei Sekunden halten. „Übernehmen“ speichert deine persönlichen Werte für diese Übung und Seitenwahl auf dem RepLens-Server.",
+        "start": "„Satz starten“ drücken, in Position gehen und die Startposition kurz halten. Mit „Satz beenden“ oder der Leertaste auswerten. RepLens speichert abgeschlossene Sätze als Entwurf. Warte vor dem Neuladen auf „Entwurf gespeichert“."
+      }
+    },
+    "measured": {
+      "title": "Was wird gemessen?",
+      "timing": "Bei Planks, Seitstütz und statischem Seitheben wird die Zeit im Zielbereich summiert. Bei Liegestützen zeigt die gestrichelte Linie die Senkrechte im Bild. Die Auswertung misst den Unterarm am tiefsten erkannten Punkt jeder Wiederholung. Beim Crunch wird die Änderung der Rumpfneigung gegenüber der liegenden Position gezählt. Die Dauer der beiden Phasen reicht vom Verlassen des Startbereichs bis zum größten Ausschlag und von dort zurück in den Startbereich. Kurze Haltephasen können in die Zeiten einfließen. Die Kurve zeigt den geglätteten Gelenkwinkel in der Bildebene.",
+      "limits": "Der Weg ist der geschätzte vertikale Ausschlag des angegebenen Körperpunkts. Perspektive, Verdeckung und Abstand zur Kamera beeinflussen alle Werte. Die App erkennt weder Gewicht noch Hantelposition. Die Zählschwellen sind technische Heuristiken und keine Bewegungsvorgaben oder Bewertung der Übungsausführung.",
+      "privacy": "Die Kamera bleibt während der Auswertung für den nächsten Satz an, bis du sie ausschaltest. RepLens verarbeitet das Bild lokal, ohne Ton oder Videoaufzeichnung. „Kamera aus“ beendet den Empfang. Die Aufnahmeeinstellungen der Kamera bleiben unverändert."
+    },
+    "plan": {
+      "title": "Trainingsplan und openGym",
+      "access": "Hinterlege den Zugang unter „Einstellungen → openGym“. Unter „Trainingsplan“ kannst du dann Routinen abrufen und Bewegungsprofile zuordnen. Wähle eine Übung, um sie im Training zu öffnen.",
+      "progress": "Für den Fortschritt zählt jeder geplante Satz mit einem Wert über null, bei einseitigen Übungen je Seite. Unter „Abschluss“ kannst du Werte prüfen, eine CSV exportieren und das Training an openGym senden."
+    }
+  },
+  "common": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "cameraOff": "Kamera aus"
+  },
+  "side": {
+    "auto": "Automatisch",
+    "left": "Links",
+    "right": "Rechts",
+    "leftLabel": "links",
+    "rightLabel": "rechts"
+  },
+  "camera": {
+    "ready": "Bereit für dein Training?",
+    "webcam": "Webcam"
+  },
+  "draft": {
+    "loadFailed": "Entwürfe konnten nicht geladen werden.",
+    "discardConfirm": "Diesen Trainingsentwurf endgültig verwerfen?",
+    "unavailable": "Entwurf nicht verfügbar oder inzwischen geändert. Bitte Liste neu laden.",
+    "resume": "Training fortsetzen?",
+    "sets": {
+      "one": "{count} Satz",
+      "other": "{count} Sätze"
+    },
+    "discard": "Verwerfen",
+    "continue": "Fortsetzen",
+    "reload": "Neu laden",
+    "saveAgain": "Erneut speichern",
+    "conflict": "Der Entwurf wurde anderswo geändert oder beendet. Sichere diese Sätze als CSV, bevor du neu lädst.",
+    "saveFailed": "Entwurf nicht gespeichert. Lass den Tab offen und versuche es erneut.",
+    "saving": "Entwurf wird gespeichert …",
+    "saved": "Entwurf gespeichert"
+  },
+  "report": {
+    "seconds": "{n} s",
+    "reps": "{n} Wdh.",
+    "result": "{count} in {time}",
+    "reached": "Ziel erreicht",
+    "below": "Unter Ziel",
+    "weightOpen": "Gewicht offen",
+    "detected": "Automatisch erfasst: {count}",
+    "edited": "Gesamtwert korrigiert, Einzelmessungen unverändert",
+    "lost": {
+      "one": "{count} unterbrochene Bewegung verworfen",
+      "other": "{count} unterbrochene Bewegungen verworfen"
+    },
+    "scaled": "Wege grob geschätzt",
+    "unscaled": "ohne Maßstab",
+    "noTracking": "Keine stabilen Gelenkpunkte erkannt. Kameraposition prüfen.",
+    "hold": "Gesamte Haltezeit im Zielbereich {band} · Bei verdeckten Gelenken und außerhalb des Bereichs pausiert die Uhr.",
+    "noCycle": "Kein vollständiger Zyklus erkannt. Prüfe Ansicht und gewählte Körperseite.",
+    "tempo": "{first} Ø {a} · {second} Ø {b} · Bewegungsumfang Ø {range}",
+    "fatigue": "Letzte Wiederholung {last} gegenüber {first} bei der ersten.",
+    "forearmNote": "Unterarm jeweils am Umkehrpunkt unten, gemessen zur Senkrechten im Bild.",
+    "head": {
+      "rep": "Wdh.",
+      "total": "Gesamt",
+      "angle": "{angle} min / max",
+      "forearm": "Unterarm unten"
+    },
+    "correctSeconds": "Sekunden",
+    "correctReps": "Wiederholungen",
+    "title": "Auswertung",
+    "pickSet": "Satz auswählen",
+    "export": "CSV speichern",
+    "amount": "Anzahl",
+    "correct": "Gesamtwert korrigieren",
+    "reviewAll": "Alle Sätze prüfen"
+  },
+  "set": {
+    "back": "Zurück",
+    "focus": "Fokus",
+    "pickExercise": "Übung wechseln",
+    "moreExercises": "Weitere Übungen",
+    "forearm": "Unterarm zur Senkrechten",
+    "weightLabel": "Gewicht pro Satz",
+    "heavier": "{step} mehr",
+    "lighter": "{step} weniger"
+  },
+  "pair": {
+    "loadFailed": "Gespeicherte Kameras konnten nicht geladen werden.",
+    "choose": "Bitte eine gespeicherte Kamera wählen.",
+    "changed": "Das Zertifikat hat sich gerade geändert. Vergleiche den neuen Fingerabdruck.",
+    "trustFailed": "Das Zertifikat konnte nicht gespeichert werden.",
+    "title": "IP-Kamera verbinden",
+    "intro": "Wähle eine gespeicherte Netzwerkkamera. RepLens erkennt RTSP und RTSPS automatisch.",
+    "camera": "Kamera",
+    "manage": "Verwalten",
+    "empty": "Noch keine Kamera gespeichert. Lege sie unter „Verwalten“ an.",
+    "plain": "Nutze unverschlüsseltes RTSP nur in einem vertrauenswürdigen Netz.",
+    "selfSigned": "Selbst signiertes Zertifikat",
+    "compare": "Vergleiche den SHA-256-Fingerabdruck mit dem Zertifikat deiner Kamera oder deines Videorecorders. Bestätige nur bei Übereinstimmung.",
+    "trust": "Vertrauen und verbinden",
+    "connect": "Stream verbinden",
+    "portraitTitle": "Hochkant filmen",
+    "portrait": "Stelle die Kamera seitlich auf und wähle unter „Bildformat“ die passende 90°-Drehung. So bleibt das ganze Bild erhalten."
+  },
+  "stream": {
+    "tooLarge": "Videobild zu groß.",
+    "badLink": "Bitte eine RTSP- oder RTSPS-Adresse aus dem lokalen Netz einfügen.",
+    "gone": "Diese Kamera gibt es nicht mehr. Bitte eine andere wählen.",
+    "busy": "Zu viele Verbindungen. Schließe eine andere Vorschau.",
+    "ffmpeg": "FFmpeg konnte nicht starten. Prüfe die lokale Installation.",
+    "tls": "Die verschlüsselte Verbindung ist fehlgeschlagen. Prüfe Kamera, Port und Zertifikat.",
+    "noData": "Keine Videodaten. Prüfe die Kamera und den Stream-Link.",
+    "checkCertificate": "Zertifikat prüfen",
+    "unreadable": "Der Link dieser Kamera kann nicht gelesen werden. Trage ihn unter Einstellungen neu ein.",
+    "noImage": "Kein Kamerabild. Prüfe Stream-Link und Freigabe der Kamera.",
+    "decode": "Videobild konnte nicht verarbeitet werden.",
+    "interrupted": "RTSP-Verbindung unterbrochen. Bitte neu verbinden."
+  },
+  "gym": {
+    "notConfigured": "openGym ist noch nicht verbunden. Trage Adresse und API-Token unter Einstellungen ein.",
+    "unreadable": "Das API-Token für openGym kann nicht gelesen werden. Trage es unter Einstellungen neu ein.",
+    "status": {
+      "400": "Prüfe die HTTPS-Adresse und das vollständige API-Token mit ogt_ am Anfang.",
+      "401": "Token abgelaufen oder ungültig.",
+      "403": "Das Token benötigt Leserechte für Pläne und Routinen.",
+      "404": "API nicht gefunden. Prüfe Serveradresse, Version und ob API-Tokens aktiviert sind.",
+      "413": "Die Antwort ist zu groß. Verwende ein Token nur für Pläne und Routinen.",
+      "429": "Zu viele Anfragen. Versuche es in einer Minute erneut."
+    },
+    "unreachable": "Server nicht erreichbar. Prüfe HTTPS-Adresse und Zertifikat.",
+    "loading": "Routinen werden geladen …",
+    "today": "Heute · {name}",
+    "loaded": {
+      "one": "{count} Routine geladen.",
+      "other": "{count} Routinen geladen."
+    },
+    "rest": "Heute ist ein Ruhetag.",
+    "none": "Keine Routinen gefunden. Prüfe die Synchronisierung und die Leserechte.",
+    "title": "Trainingsplan aus openGym",
+    "tokenHelp": "Unter Einstellungen → Integrationen → API-Tokens „Pläne und Routinen“ zum Lesen freigeben. Zum Speichern brauchst du zusätzlich „Workouts · Direkt ändern“.",
+    "settingsBefore": "Serveradresse und API-Token trägst du in RepLens unter ",
+    "settingsAfter": " ein.",
+    "sendHint": "Erst „An openGym senden“ speichert dein Training auf dem Server.",
+    "fetch": "Routinen abrufen",
+    "plan": "Trainingsplan",
+    "defaultPlan": "{name} · Standard",
+    "mapHint": "Im Trainingsplan kannst du Profile auswählen und ändern. Deine Zuordnung bleibt auf dem RepLens-Server gespeichert.",
+    "apply": "Plan übernehmen"
+  },
+  "live": {
+    "lastScaled": "Letzte Wiederholung · Weg geschätzt",
+    "lastUnscaled": "Letzte Wdh. · Maßstab für die Strecke festlegen",
+    "scaleDone": "Maßstab geschätzt. Stativ, Entfernung und Zoom beibehalten.",
+    "scaleFailed": "Kalibrierung fehlgeschlagen. Kopf und beide Füße sichtbar halten und still stehen.",
+    "standStill": "Aufrecht stehen · Kopf und Füße sichtbar · {seconds} s",
+    "hidden": "Gelenke verdeckt · Bildausschnitt prüfen",
+    "inRange": "Im Zielbereich · Bereit",
+    "range": "Zielbereich {start}–{end}°",
+    "right": "RECHTS",
+    "left": "LINKS",
+    "live": "LIVE",
+    "cameraOn": "KAMERA AN",
+    "cameraOff": "KAMERA AUS",
+    "ready": "Gelenke erkannt · Bereit",
+    "rest": "Ausgangslage erfassen · kurz liegen bleiben"
+  },
+  "training": {
+    "ipCamera": "IP-Kamera",
+    "browserCamera": "Browserkamera",
+    "centerCrop": "Mittiger Zuschnitt auf {width} × {height}",
+    "turnedWhole": "90° gedreht · Ganzes Bild",
+    "wholeImage": "Ganzes Bild",
+    "next": "Weiter · {name}",
+    "free": "Freies Training",
+    "newWorkout": "Neues Training",
+    "finish": "Abschließen",
+    "resetTurn": "Drehung zurücksetzen",
+    "showWhole": "Ganzes Bild zeigen",
+    "preview": "Vorschau {width} × {height}",
+    "input": "Eingang {width} × {height}",
+    "crop": "Zuschnitt",
+    "starting": "Verbindung und Bewegungserkennung starten …",
+    "standby": "Verbinde deine Kamera für die Live-Analyse.",
+    "saved": "Training gespeichert",
+    "endSet": "Satz beenden",
+    "startSet": "Satz starten · 5 s",
+    "rescale": "Maßstab erneuern",
+    "scale": "Maßstab in cm",
+    "status": {
+      "loading": "Wird vorbereitet",
+      "off": "Bereit",
+      "preview": "Vorschau",
+      "run": "Satz läuft",
+      "count": "Start in 5 Sekunden",
+      "learn": "Profil messen",
+      "calibrate": "Maßstab",
+      "done": "Satz beendet"
+    },
+    "rest": "Pause {time}",
+    "cue": {
+      "loading": "Kamerazugriff erlauben · Modell wird geladen",
+      "loadingStream": "RTSP-Verbindung und Analyse starten …",
+      "off": "IP-Kamera oder Webcam verbinden",
+      "preview": "Position einnehmen",
+      "count": "Startposition einnehmen",
+      "run": "Startposition kurz halten",
+      "learn": "Position einnehmen",
+      "calibrate": "Aufrecht stehen · Kopf bis Füße im Bild",
+      "done": "Auswertung unter dem Kamerabild"
+    },
+    "mappingFailed": "Der Server konnte die Zuordnung nicht speichern. Sie gilt vorerst nur in diesem Tab.",
+    "checkProfiles": "Prüfe die Bewegungsprofile im Plan. Bei einfachen Satzvorgaben kannst du selbst ein Profil wählen.",
+    "cameraNumber": "Kamera {number}",
+    "disconnected": "Kamera getrennt. Bitte neu verbinden.",
+    "startFailed": "Vorschau oder Bewegungsanalyse konnte nicht starten. Bitte Seite neu laden.",
+    "allowCamera": "Bitte den Kamerazugriff im Browser und im Betriebssystem erlauben.",
+    "cameraUnavailable": "Kamera nicht verfügbar. Bitte eine andere Kamera wählen.",
+    "portraitAsked": "Hochformat angefordert. Prüfe die Eingangsgröße.",
+    "portraitMissing": "Diese Webcam liefert kein direktes Hochformat.",
+    "portraitUnavailable": "Hochformat nicht verfügbar.",
+    "formatChanged": "Bildformat geändert. Bitte für Wegmessungen neu kalibrieren.",
+    "cameraFormatChanged": "Kameraformat geändert. Bitte vor dem nächsten Satz neu kalibrieren.",
+    "calibrationFailed": "Der Server konnte die Kalibrierung nicht speichern. Sie gilt vorerst nur in diesem Tab.",
+    "countSeconds": "Messen · s",
+    "countReps": "Messen · Wdh.",
+    "incomplete": "Keine vollständige Messung. Kamera und Startposition prüfen und erneut versuchen.",
+    "stalled": "Kein aktuelles Kamerabild",
+    "trackingStopped": "Tracking unterbrochen. {error}",
+    "pause": "Pause",
+    "liveOptions": "Live-Optionen",
+    "side": "Seite",
+    "format": "Bildformat",
+    "formats": {
+      "original": "Original · ganzes Bild",
+      "left": "↶ 90° links",
+      "right": "↷ 90° rechts"
+    },
+    "defaultCamera": "Standardkamera",
+    "height": "Körpergröße · {height} cm",
+    "pathInCm": "Wegmessung in cm",
+    "enterHeight": "Größe im Konto eintragen",
+    "askPortrait": "720 × 1280 anfragen"
+  },
+  "review": {
+    "status": {
+      "400": "Prüfe Serveradresse und API-Token.",
+      "401": "Das Token ist ungültig oder abgelaufen.",
+      "403": "Für dieses Token fehlt „Workouts · Direkt ändern“. Bitte ein passendes Token eintragen.",
+      "404": "Die API ist unter dieser Serveradresse nicht verfügbar.",
+      "409": "Der Verlauf hat sich geändert. Prüfe den Eintrag in openGym vor einem neuen Versuch.",
+      "412": "Einheit stimmt nicht mit openGym überein. Prüfe kg und lb.",
+      "413": "Der Trainingsverlauf ist für die Übertragung zu groß.",
+      "422": "Prüfe Werte, Seiten und Einheiten. Ein Workout darf maximal 24 Stunden umfassen.",
+      "429": "Zu viele Anfragen. Bitte später noch einmal versuchen."
+    },
+    "connect": "openGym verbinden",
+    "checkFailed": "Verbindung zu openGym konnte nicht geprüft werden.",
+    "checking": "Ziel wird geprüft …",
+    "target": "Ziel · {base}",
+    "noTarget": "Zum Senden mit openGym verbinden.",
+    "changeAccess": "Zugang wechseln",
+    "pickOne": "Wähle mindestens einen Satz aus.",
+    "sameUnit": "Wähle Sätze mit derselben Gewichtseinheit aus.",
+    "pickSide": "Bitte wähle für den einseitigen Satz links oder rechts.",
+    "unmapped": "Für eine Übung fehlt die Zuordnung zu openGym.",
+    "invalid": "Prüfe die markierten Werte.",
+    "selected": "{count} / {total} ausgewählt",
+    "stored": "In openGym gespeichert.",
+    "interrupted": "Verbindung unterbrochen. Versuche es erneut.",
+    "expired": "Deine Anmeldung ist abgelaufen. Melde dich an und sende das Training erneut.",
+    "draftChanged": "Der Entwurf wurde inzwischen geändert. Prüfe den aktuellen Stand vor dem Senden.",
+    "destinationChanged": "Die openGym-Verbindung wurde geändert. Prüfe das neue Ziel.",
+    "enterServer": "Trage Serveradresse und Token ein.",
+    "unconfirmed": "Speichern nicht bestätigt. Prüfe die Verbindung und versuche es erneut.",
+    "saving": "Training wird gespeichert …",
+    "noConfirmation": "Keine Bestätigung erhalten.",
+    "duplicate": "Dieses Training ist bereits in openGym gespeichert.",
+    "success": "Training erfolgreich in openGym gespeichert.",
+    "newConfirm": "Neues Training starten und den bisherigen Entwurf löschen?",
+    "discardFailed": "Entwurf konnte nicht entfernt werden. Die Sätze bleiben erhalten.",
+    "title": "Training abschließen",
+    "intro": "Wähle die Sätze aus, die du speichern möchtest. Prüfe Wiederholungen und Gewicht. Für Körpergewicht ohne Zusatzlast trägst du 0 ein.",
+    "setLine": "Satz {number} · erkannt {detected}",
+    "sideFor": "Seite für Satz {number}",
+    "chooseSide": "Seite wählen",
+    "seconds": "Sekunden",
+    "reps": "Wdh.",
+    "unit": "{unit}",
+    "unitEach": "{unit} je Hantel",
+    "unitTotal": "{unit} gesamt",
+    "csv": "Alle Sätze als CSV",
+    "checkAgain": "Erneut prüfen",
+    "changed": "Der openGym-Zugang wurde neu eingerichtet oder geändert. Bisheriges Ziel · {base}",
+    "none": "Kein Ziel",
+    "confirmTarget": "Neues Ziel bestätigen",
+    "send": "An openGym senden"
+  }
+}

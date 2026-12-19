@@ -1,5 +1,6 @@
 <script>
-  import { api, ApiError } from '../../lib/api.js';
+  import { api, errorText } from '../../lib/api.js';
+  import { t } from '../../../../shared/i18n.js';
 
   let configured = $state(false);
   let saved = $state({ base: '', insecure: false });
@@ -12,17 +13,16 @@
   const insecure = $derived(/^http:/i.test(base.trim()) || (configured && saved.insecure && base === saved.base));
 
   const MESSAGES = {
-    invalid: 'Adresse oder Schlüssel sind ungültig.',
-    unauthorized: 'openGym hat den Schlüssel abgelehnt.',
-    forbidden: 'Dem Schlüssel fehlen Rechte.',
-    'not-found': 'openGym hat die Schnittstelle nicht gefunden.',
-    'secret-unreadable': 'Der gespeicherte Schlüssel ist nicht lesbar. Bitte den Schlüssel neu eintragen.',
-    'not-configured': 'openGym ist noch nicht verbunden.',
+    invalid: 'opengym.invalid',
+    unauthorized: 'opengym.unauthorized',
+    forbidden: 'opengym.forbidden',
+    'not-found': 'opengym.notFound',
+    'secret-unreadable': 'opengym.unreadable',
+    'not-configured': 'opengym.notConfigured',
   };
 
   function describe(e) {
-    if (e instanceof ApiError && MESSAGES[e.error]) return MESSAGES[e.error];
-    return 'openGym ist nicht erreichbar oder antwortet unerwartet.';
+    return errorText(e, MESSAGES, 'opengym.unreachable');
   }
 
   function apply(data) {
@@ -58,48 +58,48 @@
         token = '';
         apply(data);
       },
-      () => 'Gespeichert.',
+      () => t('opengym.saved'),
     );
   };
-  const test = () => run(() => api('POST', '/api/opengym/test'), () => 'Verbindung erfolgreich.');
+  const test = () => run(() => api('POST', '/api/opengym/test'), () => t('opengym.tested'));
   const remove = () =>
     run(
       async () => {
         apply(await api('DELETE', '/api/opengym'));
         token = '';
       },
-      () => 'Verbindung getrennt.',
+      () => t('opengym.removed'),
     );
 </script>
 
 <section>
   <h2>openGym</h2>
-  <p>{configured ? 'Zugang gespeichert. Du kannst jetzt im Trainingsplan Routinen abrufen.' : 'Verbinde deinen Server, um Routinen abzurufen und abgeschlossene Trainings zu übertragen.'}</p>
+  <p>{t(configured ? 'opengym.configured' : 'opengym.intro')}</p>
   <form onsubmit={save}>
     <label>
-      Adresse des Servers
+      {t('opengym.base')}
       <input bind:value={base} placeholder="https://opengym.example.org" autocomplete="off" required />
     </label>
     <label>
-      Schlüssel
+      {t('opengym.token')}
       <input
         type="password"
         bind:value={token}
-        placeholder={configured ? 'Gespeichert. Zum Ersetzen neu eintragen.' : 'ogt_…'}
+        placeholder={configured ? t('opengym.tokenStored') : 'ogt_…'}
         autocomplete="off"
         required
       />
     </label>
     {#if insecure}
       <p class="small" role="note">
-        Die Adresse beginnt mit http:. Der Schlüssel wird unverschlüsselt übertragen. Verwende das nur im eigenen Netz.
+        {t('opengym.insecure')}
       </p>
     {/if}
     <div class="actions">
-      <button class="primary" disabled={busy}>Speichern</button>
+      <button class="primary" disabled={busy}>{t('opengym.save')}</button>
       {#if configured}
-        <button type="button" onclick={test} disabled={busy}>Verbindung testen</button>
-        <button type="button" onclick={remove} disabled={busy}>Trennen</button>
+        <button type="button" onclick={test} disabled={busy}>{t('opengym.test')}</button>
+        <button type="button" onclick={remove} disabled={busy}>{t('opengym.disconnect')}</button>
       {/if}
     </div>
     {#if message}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 275 72" width="275" height="72" role="img" aria-label="RepLens">
+  <rect width="275" height="72" rx="18" fill="#101214"/>
+  <g transform="translate(14 12) scale(1.2)" fill="#ff8259">
+    <path d="M20 0A20 20 0 0 1 40 20H36A16 16 0 0 0 20 4ZM40 23A20 20 0 0 1 20 40V36A16 16 0 0 0 36 23ZM17 40A20 20 0 0 1 0 20H4A16 16 0 0 0 17 36ZM0 17A20 20 0 0 1 17 0V4A16 16 0 0 0 4 17Z" />
+    <path fill-rule="evenodd" d="M14 10H23Q31 10 30 16Q29 21 24 22L29 29H22.5L18.5 23H17L15.5 29H10ZM18 18.5H22Q24.3 18.5 24.5 16.5Q24.8 14.5 22 14.5H19Z" />
+  </g>
+  <text x="74" y="51" fill="#f3f5f4" font-family="Inter, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="-2">RepLens</text>
+</svg>

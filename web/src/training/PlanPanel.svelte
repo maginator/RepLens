@@ -1,9 +1,11 @@
 <script>
+  import { t } from '../../../shared/i18n.js';
   import Icon from '../components/Icon.svelte';
-  import { mappingPicker } from '../../../shared/preferences.js';
+  import { mappingPicker, profileLabel } from '../../../shared/preferences.js';
 
   let { title, imported, rows, progress, next, busy, connected, onStop, onImport, onSelect, onAssign } = $props();
 
+  let editing = $state.raw(null);
   const supported = $derived(rows.filter((row) => row.item.profile));
   const completed = $derived(supported.filter((row) => row.full).length);
   const picker = (item, disabled) => (cell) => {
@@ -17,30 +19,30 @@
 <section id="planbox" class="pageShell" aria-labelledby="planTitle">
   <div class="row heading">
     <div>
-      <span class="kicker">Trainingsplan · {imported ? 'openGym' : 'Standard'}</span>
+      <span class="kicker">{t('plan.kicker', { source: imported ? 'openGym' : t('plan.standard') })}</span>
       <h1 id="planTitle" class="pageTitle">{title}</h1>
     </div>
     <button id="gymOpen" aria-haspopup="dialog" disabled={busy} onclick={onImport}>
-      <Icon name="opengym" size={18} /> Plan aus openGym
+      <Icon name="opengym" size={18} /> {t('plan.import')}
     </button>
   </div>
   {#if connected}
     <div class="row connected">
-      <a href="#/">● Kamera aktiv · Zur Vorschau</a>
-      <button onclick={onStop} disabled={busy}>Kamera aus</button>
+      <a href="#/">● {t('plan.cameraActive')}</a>
+      <button onclick={onStop} disabled={busy}>{t('common.cameraOff')}</button>
     </div>
   {/if}
   <div class="summary">
     <div>
       <span id="progress">{progress}</span>
-      <progress value={completed} max={supported.length || 1} aria-label="Abgeschlossene Übungen"></progress>
+      <progress value={completed} max={supported.length || 1} aria-label={t('plan.completedLabel')}></progress>
     </div>
     {#if next}
       <button class="primary" id="next" disabled={busy} onclick={() => onSelect(next.item)}>
         {next.text}<Icon name="next" size={17} />
       </button>
     {:else if supported.length}
-      <strong>Alle Übungen abgeschlossen</strong>
+      <strong>{t('plan.allDone')}</strong>
     {/if}
   </div>
   <ol id="routine">
@@ -58,15 +60,28 @@
           </span>
           <span class="state">
             {#if item.profile}
-              <span>{row.info} Sätze</span>
-              <progress max={row.total} value={row.completed} aria-label="Sätze"></progress>
+              <span>{t('plan.setsInfo', { info: row.info })}</span>
+              <progress max={row.total} value={row.completed} aria-label={t('plan.setsLabel')}></progress>
             {/if}
             {#if row.full || !item.profile}<span>{row.result}</span>{/if}
           </span>
           {#if item.profile}<Icon name="next" size={18} />{/if}
         </button>
         {#if item.eligible}
-          <div class="profile" {@attach picker(item, busy)}></div>
+          <div class="profile">
+            {#if item.automatic && !item.manual}
+              <div class="match">
+                <span>{t('mapping.auto', { name: profileLabel(item.automatic) })}</span>
+                <button disabled={busy} aria-expanded={editing === item}
+                  onclick={() => editing = editing === item ? null : item}>
+                  {editing === item ? t('common.close') : t('mapping.edit')}
+                </button>
+              </div>
+            {/if}
+            {#if !item.automatic || item.manual || editing === item}
+              <div {@attach picker(item, busy)}></div>
+            {/if}
+          </div>
         {/if}
       </li>
     {/each}
@@ -146,6 +161,9 @@
   .state { gap: 7px; font-size: 13px; }
   .state progress { height: 4px; }
   .profile { margin: -6px 20px 14px 76px; }
+  .match { display: flex; align-items: center; gap: 12px; color: var(--cyan); font-size: 13px; }
+  .match button { flex: 0 0 auto; min-width: max-content; min-height: 32px; font-size: inherit; background: transparent; padding: 0 10px; }
+  .match + div { margin-top: 8px; }
   .profile :global(select) { width: min(100%, 360px); min-height: 36px; font-size: 13px; color: var(--cyan); }
   @media (max-width: 650px) {
     .summary { flex-direction: column; align-items: stretch; gap: 16px; padding: 16px; }
@@ -157,5 +175,6 @@
     .state { grid-area: 2 / 2; display: flex; align-items: center; flex-wrap: wrap; }
     .state progress { width: 50px; }
     .profile { margin: 0 12px 12px; }
+    .match { justify-content: space-between; }
   }
 </style>

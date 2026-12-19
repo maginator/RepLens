@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { getPlans, saveWorkout, checkOpenGymBase } from '../server/opengym.js'
 import { planFromRoutine, scheduled } from '../shared/plans.js'
+import { setLanguage } from '../shared/i18n.js'
+
+setLanguage('de')
 const token = 'ogt_' + 'x'.repeat(43)
 const state = {
   unit: 'kg',

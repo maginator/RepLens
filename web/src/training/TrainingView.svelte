@@ -17,6 +17,9 @@
   import { exercises, isTimed } from '../../../shared/exercises.js';
   import { SetFlow, exerciseFor } from '../../../shared/setflow.js';
   import { slotResult, progressText } from '../../../shared/planstate.js';
+  import { slotName } from '../../../shared/plans.js';
+  // drawChart(t) and others use t for time, so the translation function is tr here.
+  import { t as tr, formatDate } from '../../../shared/i18n.js';
   import {
     time,
     exerciseTexts,
@@ -54,7 +57,7 @@
   const height = accountHeight();
   let weight = $state(initial.weight ?? null);
   let weightMax = $state(2000);
-  let weightLabel = $state('Gewicht · kg');
+  let weightLabel = $state(loadLabel('kg'));
   let settingsOpen = $state(false);
   let notice = $state('');
   let focused = $state(false);
@@ -75,7 +78,7 @@
     total: '0',
     clock: '00:00',
     cue: '',
-    tag: '○ KAMERA AUS',
+    tag: '○ ' + tr('live.cameraOff'),
     a: '–',
     b: '–',
     path: '–',
@@ -91,7 +94,7 @@
 
   let camera, setPanel;
   let video = $state(), chart = $state(); // bound from CameraPanel and SetPanel
-  const dayStamp = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dayStamp = formatDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
 
   const selectedSlot = () => plan.slot(exercise);
   const profile = () => selectedSlot()?.profile || exercise;
@@ -147,8 +150,8 @@
     const w = (stream && dims.w) || 720,
       h = (stream && dims.h) || 1280;
     const g = frameGeometry(w, h, format);
-    const origin = ip ? 'IP-Kamera · ' + source.stream?.protocol : source.stream?.getVideoTracks()[0]?.label || 'Browserkamera';
-    const note = g.sw !== w ? 'Mittiger Zuschnitt auf ' + g.width + ' × ' + g.height : g.turn ? '90° gedreht · Ganzes Bild' : 'Ganzes Bild';
+    const origin = ip ? tr('training.ipCamera') + ' · ' + source.stream?.protocol : source.stream?.getVideoTracks()[0]?.label || tr('training.browserCamera');
+    const note = g.sw !== w ? tr('training.centerCrop', { width: g.width, height: g.height }) : tr(g.turn ? 'training.turnedWhole' : 'training.wholeImage');
     const known = stream && !!dims.w;
 
     return {
@@ -157,23 +160,23 @@
       progress: progressText(done, plan.slots.filter((s) => s.profile).length, plan.slots.length),
       next: next && {
         item: next,
-        text: 'Weiter · ' + next.name + (next.side ? (plan.nextSide(sets, next) ? ' · rechts' : ' · links') : ''),
+        text: tr('training.next', { name: slotName(next) }) + (next.side ? ' · ' + tr(plan.nextSide(sets, next) ? 'side.rightLabel' : 'side.leftLabel') : ''),
       },
-      target: current ? current.goal + ' · ' + current.load + '  |  ' + plan.info(sets, current) : 'Freies Training',
+      target: current ? current.goal + ' · ' + current.load + '  |  ' + plan.info(sets, current) : tr('training.free'),
       planBusy,
       reviewDisabled: planBusy || !sets.length,
       reviewQuickHidden: !sets.length,
-      reviewQuick: finished ? 'Neues Training' : 'Abschließen',
+      reviewQuick: tr(finished ? 'training.newWorkout' : 'training.finish'),
       correctDisabled: finished || planBusy,
 
 
       portrait: stream && g.width < g.height,
       ratio: Math.min(1, g.width / g.height),
       sourceInfoHidden: !known,
-      whole: g.turn ? 'Drehung zurücksetzen' : 'Ganzes Bild zeigen',
+      whole: tr(g.turn ? 'training.resetTurn' : 'training.showWhole'),
       wholeHidden: format === 'original' || busy || loading,
-      sourceLabel: known ? origin + (ip ? ' · Vorschau ' : ' · Eingang ') + w + ' × ' + h + ' · ' + note : '',
-      frameSize: known ? g.width + ' × ' + g.height + (g.sw !== w ? ' · Zuschnitt' : '') : '',
+      sourceLabel: known ? origin + ' · ' + tr(ip ? 'training.preview' : 'training.input', { width: w, height: h }) + ' · ' + note : '',
+      frameSize: known ? g.width + ' × ' + g.height + (g.sw !== w ? ' · ' + tr('training.crop') : '') : '',
       askPortraitHidden: !stream || ip || busy || loading || dims.h > dims.w,
 
       standbyHidden: stream && !loading,
@@ -186,31 +189,16 @@
       tuneDisabled: loading || (busy && mode !== 'learn'),
       tune: tuneLabel(mode, profile(), flow.exercise, !!flow.settings?.data),
       focusHidden: !stream,
-      standbyHint: loading ? 'Verbindung und Bewegungserkennung starten …' : 'Verbinde deine Kamera für die Live-Analyse.',
+      standbyHint: tr(loading ? 'training.starting' : 'training.standby'),
       startDisabled: !stream || mode === 'learn' || mode === 'calibrate' || loading || finished,
       weightDisabled: busy || loading || finished,
-      start: finished
-        ? 'Training gespeichert'
-        : running
-          ? 'Satz beenden'
-          : mode === 'count'
-            ? 'Abbrechen'
-            : 'Satz starten · 5 s',
+      start: tr(finished ? 'training.saved' : running ? 'training.endSet' : mode === 'count' ? 'common.cancel' : 'training.startSet'),
       scaleDisabled: !stream || running || mode === 'learn' || mode === 'count' || loading,
-      scale: mode === 'calibrate' ? 'Abbrechen' : source.scale ? 'Maßstab erneuern' : 'Maßstab in cm',
-      connect: loading ? 'Abbrechen' : stream ? 'Kamera aus' : cameraChoice === 'rtsp' ? 'IP-Kamera' : 'Webcam',
+      scale: tr(mode === 'calibrate' ? 'common.cancel' : source.scale ? 'training.rescale' : 'training.scale'),
+      connect: tr(loading ? 'common.cancel' : stream ? 'common.cameraOff' : cameraChoice === 'rtsp' ? 'training.ipCamera' : 'camera.webcam'),
       connectPrimary: !stream,
       controlsDisabled: busy || loading,
-      status: {
-        loading: 'Wird vorbereitet',
-        off: 'Bereit',
-        preview: 'Vorschau',
-        run: 'Satz läuft',
-        count: 'Start in 5 Sekunden',
-        learn: 'Profil messen',
-        calibrate: 'Maßstab',
-        done: 'Satz beendet',
-      }[mode],
+      status: tr('training.status.' + mode),
     };
   });
 
@@ -220,22 +208,13 @@
     const mode = flow.mode;
     workout.busy = flow.active || mode === 'loading';
     document.body.dataset.mode = mode;
-    if (flow.lastEnd) live.focusRest = 'Pause ' + time(now() - flow.lastEnd);
+    if (flow.lastEnd) live.focusRest = tr('training.rest', { time: time(now() - flow.lastEnd) });
     if (mode === 'done') live.restClock = time(now() - flow.lastEnd);
     if (mode === 'count' || mode === 'run') settingsOpen = false;
     if (!source.stream && focused) focused = false;
     live.countdownHidden = mode !== 'count';
-    live.tag = source.stream ? (source.receiver ? '● ' + source.stream.protocol : '● KAMERA AN') : '○ KAMERA AUS';
-    live.cue = {
-      loading: source.receiver ? 'RTSP-Verbindung und Analyse starten …' : 'Kamerazugriff erlauben · Modell wird geladen',
-      off: 'IP-Kamera oder Webcam verbinden',
-      preview: 'Position einnehmen',
-      count: 'Startposition einnehmen',
-      run: 'Startposition kurz halten',
-      learn: 'Position einnehmen',
-      calibrate: 'Aufrecht stehen · Kopf bis Füße im Bild',
-      done: 'Auswertung unter dem Kamerabild',
-    }[mode];
+    live.tag = source.stream ? '● ' + (source.receiver ? source.stream.protocol : tr('live.cameraOn')) : '○ ' + tr('live.cameraOff');
+    live.cue = tr(mode === 'loading' && source.receiver ? 'training.cue.loadingStream' : 'training.cue.' + mode);
   }
 
   function drawChart(t) {
@@ -308,7 +287,7 @@
       exercise = values.includes(current) ? current : values[0];
       exerciseChanged();
     }
-    if (!(await stored)) message('Der Server konnte die Zuordnung nicht speichern. Sie gilt vorerst nur in diesem Tab.');
+    if (!(await stored)) message(tr('training.mappingFailed'));
   }
 
   function applyRoutine(routine) {
@@ -319,7 +298,7 @@
     else {
       exercise = exerciseChoices().free[0].value;
       exerciseChanged();
-      message('Prüfe die Bewegungsprofile im Plan. Bei einfachen Satzvorgaben kannst du selbst ein Profil wählen.');
+      message(tr('training.checkProfiles'));
     }
   }
 
@@ -332,7 +311,7 @@
       // no device list without permission or media devices
     }
     const current = source.stream?.getVideoTracks?.()[0]?.getSettings().deviceId || cameraChoice;
-    devices = list.map((d, i) => ({ id: d.deviceId, label: d.label || 'Kamera ' + (i + 1) }));
+    devices = list.map((d, i) => ({ id: d.deviceId, label: d.label || tr('training.cameraNumber', { number: i + 1 }) }));
     cameraChoice = current === 'rtsp' || list.some((d) => d.deviceId === current) ? current : '';
   }
 
@@ -372,7 +351,7 @@
       const pending = ip
         ? source.receive(ipCamera, imageResized, () => {
             disconnect();
-            message('RTSP-Verbindung unterbrochen. Bitte neu verbinden.');
+            message(tr('stream.interrupted'));
           })
         : navigator.mediaDevices.getUserMedia({
             video: { resizeMode: { ideal: 'none' }, ...(id ? { deviceId: { exact: id } } : {}) },
@@ -394,7 +373,7 @@
         source.stream.getVideoTracks()[0].onended = () => {
           if (key === source.token) {
             disconnect();
-            message('Kamera getrennt. Bitte neu verbinden.');
+            message(tr('training.disconnected'));
           }
         };
         await video.play();
@@ -422,12 +401,12 @@
       if (err.status === 401 && err.error === 'unauthenticated') session.authenticated = false;
       message(
         hasImage
-          ? 'Vorschau oder Bewegungsanalyse konnte nicht starten. Bitte Seite neu laden.'
+          ? tr('training.startFailed')
           : ip
             ? err.message
             : err.name === 'NotAllowedError'
-              ? 'Bitte den Kamerazugriff im Browser und im Betriebssystem erlauben.'
-              : 'Kamera nicht verfügbar. Bitte eine andere Kamera wählen.',
+              ? tr('training.allowCamera')
+              : tr('training.cameraUnavailable'),
       );
     }
   }
@@ -449,9 +428,9 @@
       if (key !== source.token) return;
       format = 'original';
       formatChanged();
-      message(ok ? 'Hochformat angefordert. Prüfe die Eingangsgröße.' : 'Diese Webcam liefert kein direktes Hochformat.');
+      message(tr(ok ? 'training.portraitAsked' : 'training.portraitMissing'));
     } catch {
-      if (key === source.token) message('Hochformat nicht verfügbar.');
+      if (key === source.token) message(tr('training.portraitUnavailable'));
     } finally {
       askingPortrait = false;
     }
@@ -464,7 +443,7 @@
     camera.clearLayer();
     tick++;
     if (flow.mode === 'preview') live.degrees = '–';
-    message(calibrated ? 'Bildformat geändert. Bitte für Wegmessungen neu kalibrieren.' : '');
+    message(calibrated ? tr('training.formatChanged') : '');
     // An IP camera keeps its format for the next connection.
     if (cameraChoice === 'rtsp' && ipCamera && ipCamera.frame !== format) {
       ipCamera.frame = format;
@@ -482,7 +461,7 @@
     if (source.receiver) dims = { w: source.stream.canvas.width, h: source.stream.canvas.height };
     if (source.scale && dims.w) {
       source.scale = null;
-      message('Kameraformat geändert. Bitte vor dem nächsten Satz neu kalibrieren.');
+      message(tr('training.cameraFormatChanged'));
     }
     tick++;
     source.videoTime = -1;
@@ -536,7 +515,7 @@
     const stored = flow.settings.save(value);
     personalOpen = false;
     exerciseChanged();
-    if (!(await stored)) message('Der Server konnte die Kalibrierung nicht speichern. Sie gilt vorerst nur in diesem Tab.');
+    if (!(await stored)) message(tr('training.calibrationFailed'));
   }
 
   function learn() {
@@ -549,7 +528,7 @@
     flow.deadline = now() + 5;
     setup();
     ui();
-    texts.countLabel = isTimed(profile()) ? 'Messen · s' : 'Messen · Wdh.';
+    texts.countLabel = tr(isTimed(profile()) ? 'training.countSeconds' : 'training.countReps');
     live.total = '0 / 3';
     live.countdownHidden = false;
     live.countdown = '5';
@@ -632,14 +611,14 @@
     if (flow.lastEnd && !view.restHidden) {
       const elapsed = time(t - flow.lastEnd);
       live.restClock = elapsed;
-      live.focusRest = 'Pause ' + elapsed;
+      live.focusRest = tr('training.rest', { time: elapsed });
     }
     if (flow.mode === 'learn') {
       live.countdownHidden = t >= flow.deadline;
       if (t < flow.deadline) live.countdown = String(Math.ceil(flow.deadline - t));
       if (t > flow.deadline + 65) {
         endLesson();
-        message('Keine vollständige Messung. Kamera und Startposition prüfen und erneut versuchen.');
+        message(tr('training.incomplete'));
       }
     }
     if (flow.mode === 'count') {
@@ -660,11 +639,11 @@
         const frame = source.read(t, video, camera, format);
         if (frame) {
           tracker.track(frame.p, t, frame.width, frame.height, camera, side);
-          if (frame.stalled) live.cue = 'Kein aktuelles Kamerabild';
+          if (frame.stalled) live.cue = tr('training.stalled');
         }
       } catch (err) {
         disconnect();
-        message('Tracking unterbrochen. ' + err.message);
+        message(tr('training.trackingStopped', { error: err.message }));
       }
     }
     frameRequest = requestAnimationFrame(loop);
@@ -740,11 +719,11 @@
     <span class="kicker" id="dayStamp">{dayStamp}</span>
     <h2 id="sessionName">{choices.title}</h2>
     {#if sets.length && !finished && !workout.error}
-      <small id="draftStatus">{workout.saving ? 'Entwurf wird gespeichert …' : 'Entwurf gespeichert'}</small>
+      <small id="draftStatus">{tr(workout.saving ? 'draft.saving' : 'draft.saved')}</small>
     {/if}
   </div>
   <div class="row">
-    <div id="rest" hidden={view.restHidden}><span>Pause</span> <b id="restClock">{live.restClock}</b></div>
+    <div id="rest" hidden={view.restHidden}><span>{tr('training.pause')}</span> <b id="restClock">{live.restClock}</b></div>
     <button
       id="settingsToggle"
       aria-expanded={String(settingsOpen)}
@@ -756,13 +735,13 @@
         <path d="M3 7h10m4 0h4M3 17h4m4 0h10" />
         <circle cx="15" cy="7" r="2" />
         <circle cx="9" cy="17" r="2" /></svg
-      >Live-Optionen
+      >{tr('training.liveOptions')}
     </button>
   </div>
 </div>
 <div class="tools" id="settings" hidden={!settingsOpen}>
   <label
-    >Seite<select
+    >{tr('training.side')}<select
       id="side"
       bind:value={side}
       disabled={view.controlsDisabled}
@@ -771,13 +750,13 @@
         exerciseChanged();
       }}
     >
-      <option value="auto">Automatisch</option>
-      <option value="0">Links</option>
-      <option value="1">Rechts</option>
+      <option value="auto">{tr('side.auto')}</option>
+      <option value="0">{tr('side.left')}</option>
+      <option value="1">{tr('side.right')}</option>
     </select></label
   >
   <label
-    >Bildformat<select
+    >{tr('training.format')}<select
       id="format"
       bind:value={format}
       disabled={view.controlsDisabled}
@@ -786,14 +765,14 @@
         formatChanged();
       }}
     >
-      <option value="original">Original · ganzes Bild</option>
-      <option value="portrait">9:16 · Zuschnitt</option>
-      <option value="left">↶ 90° links</option>
-      <option value="right">↷ 90° rechts</option>
+      <option value="original">{tr('training.formats.original')}</option>
+      <option value="portrait">{tr('cameras.frames.portrait')}</option>
+      <option value="left">{tr('training.formats.left')}</option>
+      <option value="right">{tr('training.formats.right')}</option>
     </select></label
   >
   <label class="wide"
-    >Kamera<select
+    >{tr('pair.camera')}<select
       id="camera"
       bind:value={cameraChoice}
       disabled={view.controlsDisabled}
@@ -802,23 +781,23 @@
         cameraChanged();
       }}
     >
-      <option value="rtsp">IP-Kamera · RTSP</option>
-      <option value="">Standardkamera</option>
+      <option value="rtsp">{tr('training.ipCamera')} · RTSP</option>
+      <option value="">{tr('training.defaultCamera')}</option>
       {#each devices as device (device.id)}<option value={device.id}>{device.label}</option>{/each}
     </select></label
   >
   <div class="scaleControl">
     {#if height}
-      <span>Körpergröße · {height} cm</span>
+      <span>{tr('training.height', { height })}</span>
       <button id="scale" disabled={view.scaleDisabled} onclick={scale}>{view.scale}</button>
     {:else}
-      <span>Wegmessung in cm</span>
-      <a href="#/einstellungen/konto">Größe im Konto eintragen</a>
+      <span>{tr('training.pathInCm')}</span>
+      <a href="#/einstellungen/konto">{tr('training.enterHeight')}</a>
     {/if}
   </div>
 </div>
 <div id="sourceInfo" hidden={view.sourceInfoHidden}>
-  <button id="askPortrait" hidden={view.askPortraitHidden} disabled={askingPortrait} onclick={askPortrait}>720 × 1280 anfragen</button
+  <button id="askPortrait" hidden={view.askPortraitHidden} disabled={askingPortrait} onclick={askPortrait}>{tr('training.askPortrait')}</button
   ><span id="sourceLabel">{view.sourceLabel}</span><button
     id="whole"
     hidden={view.wholeHidden}

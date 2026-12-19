@@ -1,4 +1,5 @@
 <script>
+  import { t, formatNumber } from '../../../shared/i18n.js';
   // Live panel beside the camera: exercise choice, counter, weight, phase strip, angle
   // curve, tempo of the last repetition and the start/stop button.
   // view: control states from TrainingView; live: values the camera loop updates.
@@ -51,14 +52,14 @@
     <div class="row">
       <div id="status" class="kicker">{view.status}</div>
       <span class="small" id="frameSize">{view.frameSize}</span><span id="focusRest" hidden={view.restHidden}>{live.focusRest}</span
-      ><button id="focus" hidden={view.focusHidden} aria-pressed={String(focused)} onclick={onFocus}>{focused ? 'Zurück' : 'Fokus'}</button
-      ><button hidden={view.stopHidden} id="stopCamera" disabled={view.stopDisabled} onclick={onStopCamera}>Kamera aus</button>
+      ><button id="focus" hidden={view.focusHidden} aria-pressed={String(focused)} onclick={onFocus}>{t(focused ? 'set.back' : 'set.focus')}</button
+      ><button hidden={view.stopHidden} id="stopCamera" disabled={view.stopDisabled} onclick={onStopCamera}>{t('common.cameraOff')}</button>
     </div>
     <div class="exercisePick">
       <h1 id="title">{texts.title}</h1>
       <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg><select
         id="exercise"
-        aria-label="Übung wechseln"
+        aria-label={t('set.pickExercise')}
         bind:value={exercise}
         disabled={view.controlsDisabled}
         onchange={(e) => onExercise(e.currentTarget.value)}
@@ -68,7 +69,7 @@
             {#each choices.planned as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
           </optgroup>
         {/if}
-        <optgroup label="Weitere Übungen">
+        <optgroup label={t('set.moreExercises')}>
           {#each choices.free as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
         </optgroup>
       </select>
@@ -76,7 +77,7 @@
     <p id="target">{view.target}</p>
     <button id="tune" aria-haspopup="dialog" disabled={view.tuneDisabled} onclick={onTune}>{view.tune}</button>
     <div id="forearm" hidden={texts.forearmHidden}>
-      Unterarm zur Senkrechten <strong id="inclination">{live.inclination}</strong>
+      {t('set.forearm')} <strong id="inclination">{live.inclination}</strong>
     </div>
   </div>
   <div class="metrics">
@@ -95,15 +96,15 @@
           max={weightMax}
           inputmode="decimal"
           placeholder="–"
-          aria-label="Gewicht pro Satz"
+          aria-label={t('set.weightLabel')}
           style:font-size={weightSize}
           disabled={view.weightDisabled}
           bind:value={weight}
           bind:this={weightInput}
         />
         <div>
-          <button id="heavier" aria-label="0,5 mehr" disabled={view.weightDisabled} onclick={() => onStep(0.5)}>+</button
-          ><button id="lighter" aria-label="0,5 weniger" disabled={view.weightDisabled} onclick={() => onStep(-0.5)}>−</button>
+          <button id="heavier" aria-label={t('set.heavier', { step: formatNumber(0.5) })} disabled={view.weightDisabled} onclick={() => onStep(0.5)}>+</button
+          ><button id="lighter" aria-label={t('set.lighter', { step: formatNumber(0.5) })} disabled={view.weightDisabled} onclick={() => onStep(-0.5)}>−</button>
         </div>
       </div>
     </div>

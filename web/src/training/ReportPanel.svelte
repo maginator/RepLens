@@ -1,5 +1,6 @@
 <script>
   import { reportView } from './report.js';
+  import { t } from '../../../shared/i18n.js';
 
   // sets: recorded sets; selected: index shown; shown: whether any set ended since the last reset.
   let {
@@ -33,12 +34,12 @@
 
 <section id="report" hidden={!shown}>
   <div class="row">
-    <h2>Auswertung</h2>
-    <select id="sets" aria-label="Satz auswählen" value={String(selected)} onchange={(e) => (selected = Number(e.currentTarget.value))}>
+    <h2>{t('report.title')}</h2>
+    <select id="sets" aria-label={t('report.pickSet')} value={String(selected)} onchange={(e) => (selected = Number(e.currentTarget.value))}>
       {#each sets as set, i (i)}
         <option value={String(i)}>{set.label}</option>
       {/each}
-    </select><button id="export" onclick={onExport}>CSV speichern</button>
+    </select><button id="export" onclick={onExport}>{t('report.export')}</button>
   </div>
   <p id="result">{view?.result ?? ''}</p>
   <p id="feedback">{view?.feedback ?? ''}</p>
@@ -58,7 +59,7 @@
   </div>
   <div class="row" id="correctRow">
     <label
-      ><span id="correctLabel">{view?.correctLabel ?? 'Anzahl'}</span
+      ><span id="correctLabel">{view?.correctLabel ?? t('report.amount')}</span
       ><input
         id="actual"
         type="number"
@@ -69,8 +70,8 @@
         bind:value={actual}
         bind:this={actualInput}
       /></label
-    ><button id="correct" disabled={correctDisabled} onclick={correct}>Gesamtwert korrigieren</button
-    ><button id="reviewReport" disabled={reviewDisabled} onclick={onReviewOpen}>Alle Sätze prüfen</button>
+    ><button id="correct" disabled={correctDisabled} onclick={correct}>{t('report.correct')}</button
+    ><button id="reviewReport" disabled={reviewDisabled} onclick={onReviewOpen}>{t('report.reviewAll')}</button>
   </div>
   <p class="small" id="meta">{view?.meta ?? ''}</p>
 </section>

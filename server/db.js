@@ -51,7 +51,7 @@ const MIGRATIONS = [
 ];
 
 function dataDirError(dir, cause) {
-  return new Error(`Das Datenverzeichnis ${dir} ist nicht beschreibbar. Prüfe REPLENS_DATA und die Rechte des Volumes (${cause.code ?? cause.message}).`);
+  return new Error(`The data directory ${dir} is not writable. Check REPLENS_DATA and the permissions of the volume (${cause.code ?? cause.message}).`);
 }
 
 export function openDatabase(file) {
@@ -73,7 +73,7 @@ export function openDatabase(file) {
   if (version > MIGRATIONS.length) {
     db.close();
     throw new Error(
-      `Die Datenbank ${file} hat die Schemaversion ${version} und stammt von einer neueren RepLens-Version. Diese Version kennt nur Schemaversion ${MIGRATIONS.length}. Starte die neuere Version von RepLens.`,
+      `The database ${file} has schema version ${version} and comes from a newer RepLens version. This version only knows schema version ${MIGRATIONS.length}. Start the newer version of RepLens.`,
     );
   }
   db.pragma('journal_mode = WAL');

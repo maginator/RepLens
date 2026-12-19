@@ -1,5 +1,6 @@
 // Camera stream from the server: plain JPEG frames that FFmpeg writes back to back.
 // No DOM access at import time, so node:test can load jpegFrames.
+import { t } from '../../../shared/i18n.js'
 
 // FFmpeg generates plain JPEG frames with no embedded thumbnails.
 // The end marker may straddle two reads, or a read can contain multiple frames.
@@ -8,7 +9,7 @@ export function jpegFrames() {
   let n = 0
   return function* parse(chunk) {
     for (let i = 0; i < chunk.length; i++) {
-      if (n === buffer.length) throw Error('Videobild zu groß.')
+      if (n === buffer.length) throw Error(t('stream.tooLarge'))
       buffer[n++] = chunk[i]
       if (chunk[i] === 217 && buffer[n - 2] === 255) {
         yield buffer.slice(0, n)
@@ -19,12 +20,12 @@ export function jpegFrames() {
 }
 
 const MESSAGES = {
-  400: 'Bitte eine RTSP- oder RTSPS-Adresse aus dem lokalen Netz einfügen.',
-  404: 'Diese Kamera gibt es nicht mehr. Bitte eine andere wählen.',
-  429: 'Zu viele Verbindungen. Schließe eine andere Vorschau.',
-  503: 'FFmpeg konnte nicht starten. Prüfe die lokale Installation.',
-  525: 'Die verschlüsselte Verbindung ist fehlgeschlagen. Prüfe Kamera, Port und Zertifikat.',
-  504: 'Keine Videodaten. Prüfe die Kamera und den Stream-Link.',
+  400: 'stream.badLink',
+  404: 'stream.gone',
+  429: 'stream.busy',
+  503: 'stream.ffmpeg',
+  525: 'stream.tls',
+  504: 'stream.noData',
 }
 
 // Error of a failed stream request. fingerprint is set when the camera presents a
@@ -49,7 +50,7 @@ export async function readCamera(cameraId, signal, onFrame) {
     })
   } catch (error) {
     if (signal.aborted) throw error
-    throw streamError(0, 'RepLens-Server nicht erreichbar.')
+    throw streamError(0, t('errors.network'))
   }
   if (!response.ok) {
     let body = null
@@ -60,12 +61,12 @@ export async function readCamera(cameraId, signal, onFrame) {
     }
     const fingerprint = response.headers.get('X-Certificate-SHA256')
     if (response.status === 409 && fingerprint)
-      throw streamError(409, 'Zertifikat prüfen', { fingerprint })
+      throw streamError(409, t('stream.checkCertificate'), { fingerprint })
     if (response.status === 409 && body?.error === 'secret-unreadable')
-      throw streamError(409, 'Der Link dieser Kamera kann nicht gelesen werden. Trage ihn unter Einstellungen neu ein.', { error: body.error })
+      throw streamError(409, t('stream.unreadable'), { error: body.error })
     throw streamError(
       response.status,
-      MESSAGES[response.status] || 'Kein Kamerabild. Prüfe Stream-Link und Freigabe der Kamera.',
+      t(MESSAGES[response.status] || 'stream.noImage'),
       { error: body?.error ?? null },
     )
   }
@@ -100,6 +101,6 @@ export async function readCamera(cameraId, signal, onFrame) {
     for (const frame of parse(value)) latest = frame
     if (latest && !decoding) void draw()
   }
-  if (failed) throw Error('Videobild konnte nicht verarbeitet werden.')
-  if (!signal.aborted) throw Error('RTSP-Verbindung unterbrochen. Bitte neu verbinden.')
+  if (failed) throw Error(t('stream.decode'))
+  if (!signal.aborted) throw Error(t('stream.interrupted'))
 }

@@ -1,6 +1,7 @@
 import { exercises, isTimed } from './exercises.js'
 import { planFromRoutine, defaultId } from './plans.js'
 import { isPersonal } from './calibration.js'
+import { t, languages } from './i18n.js'
 
 // Local-only. Never store the server token, stream URL, video or raw landmarks.
 export async function serverScope(base) {
@@ -45,6 +46,16 @@ export function saveHeight(cm) {
   if (cm !== null && (!Number.isInteger(cm) || cm < 90 || cm > 240)) return false
   return saveSetting(heightKey, cm)
 }
+const languageKey = prefKey('language')
+const bundled = (code) => languages().some((l) => l.code === code)
+export function accountLanguage() {
+  const code = readSetting(languageKey)
+  return bundled(code) ? code : null
+}
+export function saveLanguage(code) {
+  if (code !== null && !bundled(code)) return false
+  return saveSetting(languageKey, code)
+}
 const mapKey = (scope, id, timed) => prefKey('mapping', scope, id, timed)
 export function resolveRoutine(data, routine) {
   return planFromRoutine(routine, data.unit, (id, timed) =>
@@ -62,24 +73,27 @@ export function personalSettings(scope, item, id, side) {
   const data = readSetting(key)
   return { data: isPersonal(id, data) ? data : null, save: (value) => saveSetting(key, value) }
 }
+export function profileLabel(id) {
+  return id === 'hold' ? t('mapping.sidePlank') : exercises[id].name
+}
+
 export function mappingPicker(item, changed) {
   const picker = document.createElement('select')
   picker.className = 'mapping'
-  picker.setAttribute('aria-label', 'Bewegungsprofil für ' + item.name)
-  const label = (id) => (id === 'hold' ? 'Seitstütz' : exercises[id].name)
+  picker.setAttribute('aria-label', t('mapping.label', { name: item.name }))
   picker.add(
     new Option(
       item.automatic
-        ? 'Auto · ' + label(item.automatic)
+        ? t('mapping.auto', { name: profileLabel(item.automatic) })
         : item.suggestion
-          ? 'Prüfen · ' + label(item.suggestion) + '?'
-          : 'Profil wählen …',
+          ? t('mapping.check', { name: profileLabel(item.suggestion) })
+          : t('mapping.choose'),
       '',
     ),
   )
   for (const id of Object.keys(exercises)) {
     if (isTimed(id) === item.timed)
-      picker.add(new Option((item.suggestion === id ? 'Vorschlag · ' : '') + label(id), id))
+      picker.add(new Option(item.suggestion === id ? t('mapping.suggestion', { name: profileLabel(id) }) : profileLabel(id), id))
   }
   picker.value = item.manual ? item.profile : ''
   picker.onchange = () => changed(picker.value)
