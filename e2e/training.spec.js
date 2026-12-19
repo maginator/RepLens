@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { exercises } from '../shared/exercises.js';
 import { signIn, call } from './auth.js';
+import { setLanguage } from '../shared/i18n.js';
+
+// The German specs read expected texts from the German catalog.
+setLanguage('de');
 
 const MOCK = 'http://127.0.0.1:4398';
 const TOKEN = 'ogt_' + 'a'.repeat(43);

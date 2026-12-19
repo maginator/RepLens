@@ -1,10 +1,11 @@
 <script>
+  import { t } from '../../../shared/i18n.js';
   const insecure = location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname);
 </script>
 
 {#if insecure}
   <p class="banner" role="alert">
-    Diese Verbindung ist nicht verschlüsselt. Die Webcam funktioniert so nicht, und die Anmeldung ist ungeschützt.
+    {t('app.insecure')}
   </p>
 {/if}
 

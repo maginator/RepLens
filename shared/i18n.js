@@ -54,6 +54,14 @@ function fill(text, params) {
   return text.replace(/\{(\w+)\}/g, (match, name) => (params && name in params ? String(params[name]) : match))
 }
 
+// Whether a key has a text in the active language or in English.
+export function hasText(key) {
+  return [current, FALLBACK].some((code) => {
+    const value = lookup(catalogs[code], key)
+    return typeof value === 'string' || typeof value?.other === 'string'
+  })
+}
+
 // Text for a dotted key in the active language, English when the active catalog lacks it.
 export function t(key, params) {
   for (const code of [current, FALLBACK]) {

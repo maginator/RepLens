@@ -1,7 +1,7 @@
 import { exercises, isTimed } from './exercises.js'
 import { planFromRoutine, defaultId } from './plans.js'
 import { isPersonal } from './calibration.js'
-import { t } from './i18n.js'
+import { t, languages } from './i18n.js'
 
 // Local-only. Never store the server token, stream URL, video or raw landmarks.
 export async function serverScope(base) {
@@ -45,6 +45,16 @@ export function accountHeight() {
 export function saveHeight(cm) {
   if (cm !== null && (!Number.isInteger(cm) || cm < 90 || cm > 240)) return false
   return saveSetting(heightKey, cm)
+}
+const languageKey = prefKey('language')
+const bundled = (code) => languages().some((l) => l.code === code)
+export function accountLanguage() {
+  const code = readSetting(languageKey)
+  return bundled(code) ? code : null
+}
+export function saveLanguage(code) {
+  if (code !== null && !bundled(code)) return false
+  return saveSetting(languageKey, code)
 }
 const mapKey = (scope, id, timed) => prefKey('mapping', scope, id, timed)
 export function resolveRoutine(data, routine) {

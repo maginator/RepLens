@@ -24,6 +24,8 @@ export default defineConfig({
   globalTeardown: './teardown.js',
   use: {
     baseURL: `http://127.0.0.1:${APP_PORT}`,
+    // The German specs pin the browser language; english.spec.js overrides it.
+    locale: 'de-DE',
     launchOptions: { args: FAKE_MEDIA },
   },
   projects: [

@@ -5,23 +5,24 @@
   import CameraSettings from './settings/CameraSettings.svelte';
   import AccountSettings from './settings/AccountSettings.svelte';
   import About from './settings/About.svelte';
+  import { t } from '../../../shared/i18n.js';
 
   const pages = [
-    { id: 'konto', label: 'Konto', component: AccountSettings },
-    { id: 'kameras', label: 'Kameras', component: CameraSettings },
-    { id: 'opengym', label: 'openGym', component: OpenGymSettings },
-    { id: 'info', label: 'Über RepLens', component: About },
+    { id: 'konto', label: 'settings.account', component: AccountSettings },
+    { id: 'kameras', label: 'settings.cameras', component: CameraSettings },
+    { id: 'opengym', label: 'settings.opengym', component: OpenGymSettings },
+    { id: 'info', label: 'settings.about', component: About },
   ];
   const current = $derived(pages.find((p) => p.id === route.section) ?? pages[0]);
 </script>
 
 <div class="pageShell">
-  <h1 class="pageTitle">Einstellungen</h1>
+  <h1 class="pageTitle">{t('settings.title')}</h1>
   <div class="settingsLayout">
-    <div role="navigation" aria-label="Bereiche">
+    <div role="navigation" aria-label={t('settings.sections')}>
       {#each pages as page (page.id)}
         <a href={'#/einstellungen/' + page.id} aria-current={page === current ? 'page' : undefined}>
-          <Icon name={page.id} size={19} />{page.label}
+          <Icon name={page.id} size={19} />{t(page.label)}
         </a>
       {/each}
     </div>

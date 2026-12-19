@@ -1,4 +1,5 @@
 import { session } from './session.svelte.js';
+import { t, hasText } from '../../../shared/i18n.js';
 
 export class ApiError extends Error {
   constructor(status, error, headers) {
@@ -10,9 +11,15 @@ export class ApiError extends Error {
   }
 }
 
-// The server answers 403 { error: 'origin' } when the browser's Origin does not match its address.
-export const ORIGIN_MESSAGE =
-  'Der Server hat die Anfrage abgelehnt, weil die Adresse nicht passt. Läuft RepLens hinter einem Reverse Proxy, setze REPLENS_TRUST_PROXY=true oder REPLENS_PUBLIC_URL. Details stehen im Log des Containers.';
+// Text for a failed call. keys maps error codes to screen-specific catalog keys; other codes use
+// errors.<code> (the server answers 403 { error: 'origin' } when the Origin does not match its
+// address), and anything unknown the fallback key.
+export function errorText(error, keys = {}, fallback = 'errors.unknown') {
+  const code = error instanceof ApiError ? error.error : typeof error === 'string' ? error : null;
+  if (code && keys[code]) return t(keys[code]);
+  if (code && hasText('errors.' + code)) return t('errors.' + code);
+  return t(fallback);
+}
 
 // Every non-GET call sends a JSON body (the server rejects anything else).
 export async function api(method, path, body) {

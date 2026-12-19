@@ -1,5 +1,7 @@
 <script>
-  import { api, ApiError } from '../../lib/api.js';
+  import { api, errorText } from '../../lib/api.js';
+  import { t, languages } from '../../../../shared/i18n.js';
+  import { ui, chooseLanguage } from '../../lib/i18n.svelte.js';
 
   import { accountHeight, saveHeight } from '../../../../shared/preferences.js';
 
@@ -13,17 +15,24 @@
     saving = true;
     const value = height ?? null;
     stored = await saveHeight(value);
-    result = stored
-      ? value === null ? 'Körpergröße entfernt.' : 'Körpergröße gespeichert.'
-      : 'Speichern fehlgeschlagen. Die Änderung gilt nur in diesem Tab.';
+    result = t(stored ? (value === null ? 'account.heightRemoved' : 'account.heightSaved') : 'account.heightFailed');
     saving = false;
   }
 
-  const MESSAGES = {
-    'wrong-password': 'Das aktuelle Passwort stimmt nicht.',
-    'weak-password': 'Das neue Passwort braucht mindestens 10 Zeichen.',
-    'too-many-attempts': 'Zu viele Versuche. Bitte eine Minute warten.',
-  };
+  const MESSAGES = { 'wrong-password': 'account.wrongPassword', 'weak-password': 'account.weakPassword' };
+
+  let languageError = $state('');
+  let languageBusy = $state(false);
+  async function pickLanguage(event) {
+    const select = event.currentTarget;
+    languageBusy = true;
+    languageError = '';
+    if (!(await chooseLanguage(select.value))) {
+      select.value = ui.code;
+      languageError = t('account.languageFailed');
+    }
+    languageBusy = false;
+  }
 
   let current = $state('');
   let next = $state('');
@@ -39,10 +48,10 @@
       current = '';
       next = '';
       failed = false;
-      message = 'Passwort geändert. Andere Geräte wurden abgemeldet.';
+      message = t('account.passwordChanged');
     } catch (e) {
       failed = true;
-      message = (e instanceof ApiError && MESSAGES[e.error]) || 'Das Passwort konnte nicht geändert werden.';
+      message = errorText(e, MESSAGES, 'account.passwordFailed');
     } finally {
       busy = false;
     }
@@ -50,32 +59,39 @@
 </script>
 
 <section>
-  <h2>Konto</h2>
-  <p>Die Körpergröße hilft RepLens, den Bewegungsweg in Zentimetern zu schätzen. Zum Zählen der Wiederholungen ist sie optional.</p>
+  <h2>{t('account.title')}</h2>
+  <label class="language">{t('account.language')}
+    <select value={ui.code} disabled={languageBusy} onchange={pickLanguage}>
+      {#each languages() as language (language.code)}<option value={language.code} lang={language.code}>{language.name}</option>{/each}
+    </select>
+  </label>
+  {#if languageError}<p role="alert">{languageError}</p>{/if}
+  <p>{t('account.heightHint')}</p>
   <form onsubmit={save}>
     <div class="heightRow">
-      <label>Körpergröße (cm)
-        <input id="height" type="number" min="90" max="240" step="1" inputmode="numeric" placeholder="Optional"
+      <label>{t('account.height')}
+        <input id="height" type="number" min="90" max="240" step="1" inputmode="numeric" placeholder={t('account.optional')}
           disabled={saving} bind:value={height} oninput={() => result = ''} />
       </label>
-      <button class="primary" disabled={saving}>Größe speichern</button>
+      <button class="primary" disabled={saving}>{t('account.saveHeight')}</button>
     </div>
     {#if result}<p role={stored ? 'status' : 'alert'}>{result}</p>{/if}
   </form>
-  <h3>Passwort ändern</h3>
+  <h3>{t('account.passwordTitle')}</h3>
   <form onsubmit={change}>
-    <label>Aktuelles Passwort<input type="password" bind:value={current} autocomplete="current-password" required /></label>
+    <label>{t('account.currentPassword')}<input type="password" bind:value={current} autocomplete="current-password" required /></label>
     <label>
-      Neues Passwort (mindestens 10 Zeichen)
+      {t('account.newPassword')}
       <input type="password" bind:value={next} autocomplete="new-password" minlength="10" required />
     </label>
-    <div class="actions"><button class="primary" disabled={busy}>Passwort ändern</button></div>
+    <div class="actions"><button class="primary" disabled={busy}>{t('account.changePassword')}</button></div>
     {#if message}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
   </form>
 
 </section>
 
 <style>
+  .language { max-width: 260px; margin-bottom: 8px; }
   .heightRow { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
   #height { width: 100%; }
   .heightRow label { flex: 1 1 140px; }
